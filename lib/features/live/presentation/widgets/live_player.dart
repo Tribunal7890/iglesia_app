@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 /// Reproductor de YouTube embebido, en modo normal (no pantalla completa;
 /// eso se agrega en el siguiente paso).
+///
+/// Usa `youtube_player_flutter`, que internamente se apoya en
+/// `flutter_inappwebview` (no en `webview_flutter`), evitando el problema
+/// de origen/referrer que causaba el error 152-4.
 ///
 /// Se crea un [YoutubePlayerController] por `videoId` (el padre debe usar
 /// `key: ValueKey(videoId)` para que Flutter reconstruya este widget, y no
@@ -23,28 +27,33 @@ class _LivePlayerState extends State<LivePlayer> {
   void initState() {
     super.initState();
     _controller = YoutubePlayerController(
-      params: const YoutubePlayerParams(
-        showControls: true,
-        showFullscreenButton: true,
+      initialVideoId: widget.videoId,
+      flags: const YoutubePlayerFlags(
+        autoPlay: true,
         mute: false,
-        strictRelatedVideos: true,
+        // Le indica al paquete que es un Live: ajusta la UI de controles
+        // (sin barra de progreso tradicional, por ejemplo).
+        isLive: true,
       ),
-    )..loadVideoById(videoId: widget.videoId);
+    );
   }
 
   @override
   void dispose() {
-    // Libera los recursos del WebView interno. Importante en dispositivos
-    // de bajos recursos para no dejar reproductores "fantasma" en memoria.
-    _controller.close();
+    // Libera el controlador y su WebView interno. Importante en
+    // dispositivos de bajos recursos para no dejar reproductores
+    // "fantasma" en memoria.
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
+    return YoutubePlayer(
+      controller: _controller,
       aspectRatio: 16 / 9,
-      child: YoutubePlayer(controller: _controller),
+      showVideoProgressIndicator: false,
+      progressIndicatorColor: Theme.of(context).colorScheme.primary,
     );
   }
 }

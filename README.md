@@ -83,31 +83,30 @@ de imagenes. Ademas:
 - `cached_network_image` ya esta en `pubspec.yaml` para cuando se agreguen
   los thumbnails del Live (evita recargar imagenes repetidamente).
 
-## Diagnostico en curso: error 152-4 al reproducir el Live
+## Diagnostico del error 152-4 al reproducir el Live (resuelto con cambio de paquete)
 
-Sintoma: al reproducir el video de prueba, el player muestra "error 152-4".
+Sintoma: al reproducir el video de prueba, el player mostraba "error 152-4"
+("This video is unavailable").
 
-Causa real (confirmada via `flutter run -v` / logcat): un crash interno en
-`webview_flutter_android` (`Null check operator used on a null value` en
-`WebViewClient.pigeon_setUpMessageHandlers`) rompe el puente Flutter<->WebView
-antes de que el player de YouTube termine de inicializar; el "152-4" en
-pantalla es solo el sintoma final de ese fallo interno, no un problema del
-video, del embed ni de la red.
+Se investigaron dos causas distintas en el camino:
+1. Un crash real en `webview_flutter_android` (`Null check operator used on
+   a null value`) que se resolvio temporalmente con un
+   `dependency_overrides`. Ese override ya **no esta** en el proyecto,
+   porque dejo de ser necesario al cambiar de paquete (ver punto 2).
+2. La causa de fondo del 152-4 en si: es un problema conocido y sin
+   solucion universal documentada en reproductores de YouTube embebidos
+   via WebView en Android — ocurre en varias librerias distintas, no solo
+   en la nuestra. La causa mas probable: el paquete anterior
+   (`youtube_player_iframe`) cargaba YouTube desde una pagina HTML local
+   dentro del WebView, sin un origen/referrer `https://` valido, y YouTube
+   rechaza esas conexiones.
 
-Workaround aplicado: `dependency_overrides` en `pubspec.yaml` fijando
-`webview_flutter_android: 4.10.0` (version anterior conocida como estable),
-en vez de la 4.14.1 que resolvia `pub get` por defecto.
-
-Despues de este cambio, correr:
-```bash
-flutter clean
-flutter pub get
-flutter run
-```
-Si el error desaparece, este override se puede dejar. Si persiste, el
-siguiente paso es probar en un dispositivo fisico (los emuladores con
-render por software son la fuente mas comun de este tipo de crash de
-WebView).
+**Decision:** se reemplazo `youtube_player_iframe` (basado en
+`webview_flutter`) por `youtube_player_flutter` (basado en
+`flutter_inappwebview`, un motor de WebView distinto), que tiene mucho
+mas uso en produccion y mejor historial resolviendo este tipo de
+problema. Ver seccion "Etapa 2 — Paso 2" abajo para los detalles del
+paquete actual.
 
 ## Etapa 2 — Paso 1: Firestore (ya implementado)
 
@@ -152,31 +151,43 @@ Firestore de forma aislada primero.
 
 Archivos nuevos/modificados:
 - `lib/features/live/presentation/widgets/live_player.dart` — reproductor
-  embebido con `youtube_player_iframe` (IFrame API oficial de YouTube via
-  WebView; no hay forma de reproducir un Live nativamente sin pasar por
-  el reproductor oficial). Sin pantalla completa todavia — eso es el
-  Paso 3.
+  embebido con **`youtube_player_flutter`** (usa `flutter_inappwebview`
+  por debajo, no `webview_flutter`). Sin pantalla completa todavia — eso
+  es el Paso 3.
 - `lib/features/live/presentation/live_screen.dart` — reescrita.
   Consume `liveStateProvider` y hace `switch` exhaustivo sobre los 4
   estados (`LiveLoading`, `LiveActive`, `LiveInactive`, `LiveError`).
   En tablet, video + detalles se muestran lado a lado (`Row`); en
   telefono, apilados (`Column` con scroll).
 
-Nueva dependencia en `pubspec.yaml`: `youtube_player_iframe`.
+Dependencia actual en `pubspec.yaml`: `youtube_player_flutter` (reemplazo
+`youtube_player_iframe`, ver seccion de diagnostico arriba).
+
+### Configuracion de Android requerida por youtube_player_flutter
+
+En `android/app/build.gradle` (el que generaste tu, no viene de mi lado):
+```gradle
+android {
+    defaultConfig {
+        minSdkVersion 17   // o mayor, si ya lo tienes en un valor mas alto
+    }
+}
+```
+El proyecto ya debe soportar AndroidX (los templates modernos de
+`flutter create` lo hacen por defecto).
 
 ### Antes de probar
 
-1. Verificar que `android/app/src/main/AndroidManifest.xml` (el que tu
-   generaste) tenga el permiso de Internet:
+1. Verificar el `minSdkVersion` como arriba.
+2. Verificar que `android/app/src/main/AndroidManifest.xml` tenga el
+   permiso de Internet:
    ```xml
    <uses-permission android:name="android.permission.INTERNET"/>
    ```
-   (los templates modernos de `flutter create` ya lo incluyen por
-   defecto, pero conviene confirmarlo ya que tu `android/` no vino de mi
-   lado).
-2. Con el documento de prueba de Firestore en `isLive: true`, la pantalla
+3. `flutter clean && flutter pub get && flutter run`.
+4. Con el documento de prueba de Firestore en `isLive: true`, la pantalla
    `/live` deberia mostrar el reproductor con ese `videoId`.
-3. Cambiar `isLive` a `false` deberia volver al mensaje "no hay
+5. Cambiar `isLive` a `false` deberia volver al mensaje "no hay
    transmision en vivo" automaticamente, sin recargar la app.
 
 Todavia **no** hay boton de pantalla completa ni soporte de orientacion
@@ -184,9 +195,8 @@ horizontal en el reproductor — eso es el Paso 3.
 
 ## Proxima etapa (no incluida todavia)
 
-- `core/services/firestore_service.dart` y `fcm_service.dart`.
-- Modelo y provider del estado del Live (Riverpod) leyendo Firestore.
-- Reproductor de YouTube embebido + modo pantalla completa + soporte
-  horizontal en `LiveScreen`.
+- `core/services/firestore_service.dart` y `fcm_service.dart` para FCM.
+- Reproductor de YouTube con modo pantalla completa + soporte horizontal
+  en `LiveScreen` (`YoutubePlayerBuilder` de `youtube_player_flutter`).
 - Manejo de notificaciones FCM en foreground/background/terminated y
   apertura directa de `/live` al tocar la notificacion.

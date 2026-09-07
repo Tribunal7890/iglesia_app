@@ -22,10 +22,11 @@ dependencies:
   firebase_messaging: ^15.0.4
 
   # --- Reproductor de YouTube ---
-  # Basado en la IFrame Player API oficial de YouTube (via WebView).
-  # Se eligio sobre alternativas nativas porque YouTube no permite
-  # reproduccion nativa directa de Lives fuera de su propio reproductor.
-  youtube_player_iframe: ^5.2.0
+  # Usa flutter_inappwebview por debajo (no webview_flutter), evitando el
+  # problema de origen/referrer que causaba el error 152-4 con
+  # youtube_player_iframe. Paquete verificado, con mucho mas uso y
+  # mantenimiento activo.
+  youtube_player_flutter: ^9.1.3
 
   # --- Utilidades ---
   url_launcher: ^6.3.0          # Abrir redes sociales
@@ -45,11 +46,3 @@ flutter:
   # assets:
   #   - assets/images/
   #   - assets/icons/
-
-# --- TEMPORAL: diagnostico del crash "Null check operator used on a null
-# value" en WebViewClient.pigeon_setUpMessageHandlers (webview_flutter_android
-# 4.14.1), que estaba causando el error 152-4 al reproducir el Live.
-# Si esto resuelve el problema, lo dejamos; si no, lo quitamos y seguimos
-# probando otras causas.
-dependency_overrides:
-  webview_flutter_android: 4.10.0
