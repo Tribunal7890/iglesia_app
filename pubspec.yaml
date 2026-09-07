@@ -1,0 +1,55 @@
+name: iglesia_app
+description: "Aplicacion movil de la iglesia: YouTube Live, notificaciones y redes sociales."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # --- Estado ---
+  flutter_riverpod: ^2.5.1
+
+  # --- Navegacion ---
+  go_router: ^14.2.0
+
+  # --- Firebase ---
+  firebase_core: ^3.3.0
+  cloud_firestore: ^5.2.0
+  firebase_messaging: ^15.0.4
+
+  # --- Reproductor de YouTube ---
+  # Basado en la IFrame Player API oficial de YouTube (via WebView).
+  # Se eligio sobre alternativas nativas porque YouTube no permite
+  # reproduccion nativa directa de Lives fuera de su propio reproductor.
+  youtube_player_iframe: ^5.2.0
+
+  # --- Utilidades ---
+  url_launcher: ^6.3.0          # Abrir redes sociales
+  cached_network_image: ^3.4.0  # Cargar thumbnails sin pesar la memoria
+  flutter_svg: ^2.0.10+1        # Iconos de redes sociales en SVG (livianos)
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+  # assets:
+  #   - assets/images/
+  #   - assets/icons/
+
+# --- TEMPORAL: diagnostico del crash "Null check operator used on a null
+# value" en WebViewClient.pigeon_setUpMessageHandlers (webview_flutter_android
+# 4.14.1), que estaba causando el error 152-4 al reproducir el Live.
+# Si esto resuelve el problema, lo dejamos; si no, lo quitamos y seguimos
+# probando otras causas.
+dependency_overrides:
+  webview_flutter_android: 4.10.0

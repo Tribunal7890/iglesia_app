@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "178454981879",
+    "project_id": "iglesiaapp-f9385",
+    "storage_bucket": "iglesiaapp-f9385.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:178454981879:android:6cc5f7858df1afa59f77f2",
+        "android_client_info": {
+          "package_name": "com.example.iglesia_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzylu9JFfA8OM0a4u4rPb5up7p-oYeIko"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
