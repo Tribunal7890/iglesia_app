@@ -193,10 +193,201 @@ El proyecto ya debe soportar AndroidX (los templates modernos de
 Todavia **no** hay boton de pantalla completa ni soporte de orientacion
 horizontal en el reproductor — eso es el Paso 3.
 
-## Proxima etapa (no incluida todavia)
+## Etapa 2 — Paso 3: Pantalla completa + orientacion horizontal (ya implementado)
 
-- `core/services/firestore_service.dart` y `fcm_service.dart` para FCM.
-- Reproductor de YouTube con modo pantalla completa + soporte horizontal
-  en `LiveScreen` (`YoutubePlayerBuilder` de `youtube_player_flutter`).
-- Manejo de notificaciones FCM en foreground/background/terminated y
-  apertura directa de `/live` al tocar la notificacion.
+`lib/features/live/presentation/live_screen.dart` se reestructuro:
+- Se elimino el widget separado `live_player.dart`: `YoutubePlayerBuilder`
+  necesita recibir un `YoutubePlayer` directamente (con acceso a su
+  `controller`), asi que la creacion del controller ahora vive en
+  `_LiveActiveScreenState`.
+- `_LiveActiveScreen` envuelve **todo su Scaffold** (AppBar incluido) en
+  `YoutubePlayerBuilder`. Este es el patron recomendado por el paquete:
+  cuando el usuario toca el boton de pantalla completa del reproductor,
+  el paquete reemplaza el arbol por una ruta especial a pantalla
+  completa (ocultando el AppBar y todo lo demas), bloquea la orientacion
+  a horizontal, y al salir (boton de salir o back) restaura todo
+  automaticamente — normal / fullscreen, portrait / landscape, SafeArea
+  y controles accesibles, todo manejado por el paquete sin codigo manual
+  adicional de nuestra parte.
+
+### Importante: revisar tu `android/` local
+
+No se debe restringir la orientacion de forma fija. Si en
+`android/app/src/main/AndroidManifest.xml` la actividad principal tiene:
+```xml
+<activity android:screenOrientation="portrait" ...>
+```
+hay que quitar ese atributo (o cambiarlo a `unspecified`/`fullSensor`),
+porque si esta fijo en portrait, la pantalla completa nunca podra rotar
+a horizontal sin importar lo que haga el paquete. `main.dart` de este
+proyecto no restringe la orientacion por codigo, asi que si algo la esta
+bloqueando, es este atributo del manifiesto (que viene de tu `android/`
+local, no del mio).
+
+### Como probarlo
+
+1. Con el Live activo, entrar a `/live`.
+2. Tocar el icono de pantalla completa en los controles del reproductor.
+3. Deberia rotar a horizontal y ocupar toda la pantalla, ocultando el
+   AppBar.
+4. Salir de pantalla completa (boton de salir o back) deberia volver al
+   modo normal integrado, con el AppBar y los detalles del Live de
+   vuelta.
+
+## Etapa 2 — Paso 4: FCM (ya implementado)
+
+Archivo nuevo: `lib/features/notifications/fcm_service.dart` — clase
+`FcmService`:
+- Pide permiso de notificaciones (`requestPermission()`, cubre iOS y
+  Android 13+).
+- Se suscribe al topic `AppConstants.fcmTopicLive` (asi la Cloud Function
+  solo necesita enviar el mensaje a ese topic, no a cada dispositivo
+  individualmente).
+- **App abierta (foreground):** por ahora solo deja un log; la UI ya se
+  actualiza sola porque `/` y `/live` escuchan Firestore en tiempo real.
+  Si mas adelante se quiere un aviso visual tipo banner con la app
+  abierta, este es el lugar para agregar un paquete de notificaciones
+  locales — no se agrego ahora para no sumar una dependencia que no pediste.
+- **App en segundo plano**, usuario toca la notificacion:
+  `FirebaseMessaging.onMessageOpenedApp` navega a `/live`.
+- **App cerrada**, usuario abre la app tocando la notificacion:
+  `getInitialMessage()` al arrancar navega a `/live`.
+- Tambien se agrego `firebaseMessagingBackgroundHandler`, una funcion de
+  nivel superior requerida por Firebase para procesar mensajes cuando la
+  app esta en background/cerrada (se ejecuta en un isolate separado).
+
+`main.dart` ahora crea un `ProviderContainer` explicito (con
+`UncontrolledProviderScope`) en vez de dejar que `ProviderScope` lo cree
+solo, porque `FcmService` necesita leer el router (`appRouterProvider`)
+para poder navegar a `/live` antes de que exista un arbol de widgets
+(por ejemplo, al abrir la app tocando una notificacion con la app
+cerrada).
+
+### Para activarlo
+
+Todo el bloque de Firebase + FCM en `main.dart` esta comentado hasta
+completar `flutterfire configure` (igual que Firestore). Cuando lo
+completes, descomentar junto:
+```dart
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'features/notifications/fcm_service.dart';
+import 'firebase_options.dart';
+// ...
+await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+// ...
+await FcmService(container).initialize();
+```
+
+### Android: permiso de notificaciones (API 33+)
+
+En `android/app/src/main/AndroidManifest.xml` (tu archivo local):
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+```
+No hace falta declarar ningun servicio de Firebase Messaging a mano: el
+plugin `firebase_messaging` ya registra el suyo automaticamente al
+correr `flutter pub get` (mediante fusion de manifiestos).
+
+### Probarlo (una vez conectado Firebase)
+
+Desde Firebase Console → Cloud Messaging → nueva notificacion de prueba,
+enviarla al topic `live_notifications` (o a un token de dispositivo
+especifico para pruebas). Probar los 3 casos: con la app abierta, con la
+app en segundo plano, y con la app completamente cerrada — en los dos
+ultimos, tocar la notificacion deberia abrir la app directo en `/live`.
+
+## Cloud Functions: YouTube Data API -> Firestore -> FCM (ya implementado)
+
+Carpeta nueva `functions/` (proyecto Node.js/TypeScript separado del
+codigo Flutter, como es estandar en Firebase):
+
+```
+functions/
+├── package.json
+├── tsconfig.json
+├── .env.example        # copiar a .env y completar YOUTUBE_CHANNEL_ID
+└── src/
+    ├── index.ts         # el scheduler (Cloud Function programada)
+    ├── liveSync.ts       # logica: comparar YouTube vs Firestore y actuar
+    ├── youtube.ts         # llamada a la YouTube Data API (search.list)
+    └── config.ts          # nombres de coleccion/doc/topic (deben coincidir con Flutter)
+```
+
+Tambien en la raiz del proyecto: `firebase.json` (apunta a `functions/` y
+a las reglas de Firestore), `firestore.rules` (el documento `live/current`
+es de lectura publica; solo las Cloud Functions pueden escribirlo) y
+`firestore.indexes.json` (vacio, no hacen falta indices compuestos).
+
+### Como funciona
+
+Una Cloud Function programada (`checkYoutubeLive`) corre cada 15 minutos:
+1. Consulta la YouTube Data API (`search.list` con `eventType=live`) para
+   saber si el canal tiene una transmision activa ahora mismo.
+2. Compara el resultado con lo que ya hay en `live/current` en Firestore.
+3. Si hay un live **nuevo** (no habia antes, o cambio el videoId):
+   actualiza Firestore y envia la notificacion FCM al topic
+   `live_notifications`.
+4. Si sigue el mismo live: solo actualiza `updatedAt` (no vuelve a
+   notificar).
+5. Si el live que estaba activo ya termino: marca `isLive: false`.
+6. Si no hay live y tampoco lo habia antes: no toca Firestore (evita
+   escrituras innecesarias).
+
+### Por que cada 15 minutos (y no mas seguido)
+
+`search.list` es el unico endpoint de la YouTube Data API que permite
+preguntar "¿este canal esta en vivo?" sin conocer el videoId de
+antemano, y cuesta **100 unidades de cuota por llamada**. La cuota
+gratuita diaria es de 10,000 unidades → maximo 100 llamadas/dia. Cada 15
+minutos son 96 llamadas/dia, dejando algo de margen.
+
+Si se necesita deteccion mas rapida:
+- Pedir un aumento de cuota en Google Cloud Console → APIs & Services →
+  YouTube Data API v3 → Quotas, o
+- Restringir el `schedule` en `functions/src/index.ts` a las horas en
+  las que la iglesia suele transmitir (por ejemplo, solo domingos de
+  8am a 1pm), para poder revisar cada 2-3 minutos solo en esas horas sin
+  pasarse de cuota el resto de la semana. No se implemento esto todavia
+  para no sobre-complicar antes de ver como funciona el schedule simple.
+
+### Configuracion antes de desplegar
+
+1. **Habilitar la YouTube Data API v3** en el proyecto de Google Cloud
+   asociado a tu proyecto de Firebase (Google Cloud Console → APIs &
+   Services → Library → buscar "YouTube Data API v3" → Enable).
+2. **Crear una API key** (Google Cloud Console → APIs & Services →
+   Credentials → Create Credentials → API key). Restringirla a la
+   YouTube Data API v3 por seguridad.
+3. Guardarla como secret (no como variable de entorno comun, para que no
+   quede expuesta en el codigo ni en logs):
+   ```bash
+   firebase functions:secrets:set YOUTUBE_API_KEY
+   ```
+4. Copiar `functions/.env.example` a `functions/.env` y completar con el
+   ID del canal de YouTube de la iglesia:
+   ```
+   YOUTUBE_CHANNEL_ID=UCxxxxxxxxxxxxxxxxxxxxxxxx
+   ```
+5. Instalar dependencias y desplegar:
+   ```bash
+   cd functions
+   npm install
+   cd ..
+   firebase use --add   # si todavia no vinculaste este folder a tu proyecto de Firebase
+   firebase deploy --only functions,firestore:rules
+   ```
+
+### Probarlo
+
+Una vez desplegado, iniciar una transmision real (o programada) en el
+canal configurado y esperar hasta 15 minutos: `live/current` en
+Firestore deberia actualizarse solo, y deberia llegar la notificacion
+push. Para ver los logs de la funcion: `firebase functions:log`.
+
+## Proximos pasos posibles (no pedidos todavia)
+- Restringir el schedule a horarios especificos si se necesita revisar
+  mas seguido sin pasarse de cuota.
+- Aviso visual (banner/SnackBar) para cuando llega una notificacion con
+  la app abierta.

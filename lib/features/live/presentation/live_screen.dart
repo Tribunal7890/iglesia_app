@@ -1,22 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../application/live_providers.dart';
 import '../domain/live_info.dart';
 import '../domain/live_state.dart';
-import 'widgets/live_player.dart';
 
 /// Pantalla del Live.
 ///
-/// Consume [liveStateProvider] y muestra uno de los 4 estados posibles.
-/// Todavia no incluye el modo pantalla completa (siguiente paso).
+/// Consume [liveStateProvider]. Cuando hay un Live activo, delega en
+/// [_LiveActiveScreen], que maneja su propio Scaffold envuelto en
+/// [YoutubePlayerBuilder] (necesario para que la pantalla completa y el
+/// cambio de orientacion funcionen). Para el resto de los estados, usa un
+/// Scaffold simple comun.
 class LiveScreen extends ConsumerWidget {
   const LiveScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(liveStateProvider);
+
+    if (state is LiveActive) {
+      // key: si cambia el video (nuevo Live), se reconstruye todo el
+      // controller en vez de reutilizar uno apuntando al video anterior.
+      return _LiveActiveScreen(key: ValueKey(state.info.videoId), info: state.info);
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Transmision en vivo')),
@@ -37,56 +46,104 @@ class LiveScreen extends ConsumerWidget {
                 text: 'Actualmente no hay una transmision en vivo.',
               ),
             ),
-          LiveActive(:final info) => _LiveActiveView(info: info),
+          // No deberia llegar aca (ya se maneja arriba), pero el switch
+          // exhaustivo sobre el sealed class LiveState lo exige.
+          LiveActive() => const SizedBox.shrink(),
         },
       ),
     );
   }
 }
 
-class _LiveActiveView extends StatelessWidget {
-  const _LiveActiveView({required this.info});
+/// Pantalla completa (Scaffold propio) para cuando hay un Live activo.
+///
+/// [YoutubePlayerBuilder] envuelve todo el Scaffold: cuando el usuario
+/// toca el boton de pantalla completa del reproductor, el paquete
+/// reemplaza temporalmente este arbol por una ruta a pantalla completa
+/// (ocultando el AppBar), bloquea la orientacion a horizontal, y al
+/// salir restaura todo automaticamente. No hace falta manejar eso a mano.
+class _LiveActiveScreen extends StatefulWidget {
+  const _LiveActiveScreen({super.key, required this.info});
 
   final LiveInfo info;
 
   @override
+  State<_LiveActiveScreen> createState() => _LiveActiveScreenState();
+}
+
+class _LiveActiveScreenState extends State<_LiveActiveScreen> {
+  late final YoutubePlayerController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = YoutubePlayerController(
+      initialVideoId: widget.info.videoId,
+      flags: const YoutubePlayerFlags(
+        autoPlay: true,
+        mute: false,
+        // Ajusta la UI de controles para transmisiones en vivo (sin
+        // barra de progreso tradicional).
+        isLive: true,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ResponsiveBuilder(
-      builder: (context, screenSize) {
-        final player = LivePlayer(
-          key: ValueKey(info.videoId),
-          videoId: info.videoId,
-        );
-        final details = _LiveDetails(info: info);
+    return YoutubePlayerBuilder(
+      player: YoutubePlayer(
+        controller: _controller,
+        aspectRatio: 16 / 9,
+        showVideoProgressIndicator: false,
+        progressIndicatorColor: Theme.of(context).colorScheme.primary,
+      ),
+      builder: (context, player) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Transmision en vivo')),
+          body: SafeArea(
+            child: ResponsiveBuilder(
+              builder: (context, screenSize) {
+                final details = _LiveDetails(info: widget.info);
 
-        if (screenSize == ScreenSize.tablet) {
-          // En tablet, video a la izquierda y detalles a la derecha en
-          // vez de apilar todo en una sola columna angosta.
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 3, child: player),
-              Expanded(
-                flex: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: details,
-                ),
-              ),
-            ],
-          );
-        }
+                if (screenSize == ScreenSize.tablet) {
+                  // En tablet, video a la izquierda y detalles a la
+                  // derecha en vez de apilar todo en una sola columna.
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: player),
+                      Expanded(
+                        flex: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: details,
+                        ),
+                      ),
+                    ],
+                  );
+                }
 
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              player,
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: details,
-              ),
-            ],
+                return SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      player,
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: details,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
       },

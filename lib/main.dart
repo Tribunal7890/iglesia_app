@@ -7,18 +7,35 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'features/notifications/fcm_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Firebase se activa aqui cuando se agregue la configuracion real
-  // del proyecto (ver firebase_options.dart / instrucciones en README).
+  // Firebase, FCM y el resto de este bloque se activan juntos una vez
+  // completada la configuracion real del proyecto (ver README:
+  // "Configurar Firebase").
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   _configureForLowEndDevices();
 
-  runApp(const ProviderScope(child: IglesiaApp()));
+  // Se crea el ProviderContainer explicitamente (en vez de dejar que
+  // ProviderScope lo cree internamente) porque FcmService necesita leer
+  // el router antes de que exista un arbol de widgets, para poder
+  // navegar a /live al abrir la app desde una notificacion.
+  final container = ProviderContainer();
+
+  await FcmService(container).initialize();
+
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const IglesiaApp(),
+    ),
+  );
 }
 
 /// Ajustes pensados para que la app se mantenga liviana en telefonos

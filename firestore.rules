@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // El estado del Live es informacion publica de la iglesia: cualquiera
+    // puede leerlo desde la app. Las escrituras estan cerradas para
+    // clientes: solo las Cloud Functions (que usan el Admin SDK, y por
+    // lo tanto ignoran estas reglas) pueden modificarlo.
+    match /live/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Por defecto, todo lo demas queda cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
