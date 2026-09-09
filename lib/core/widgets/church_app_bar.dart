@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iglesia_app/core/theme/app_theme.dart';
 
 import '../constants/app_constants.dart';
 
@@ -27,22 +28,62 @@ class ChurchAppBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 12,
       title: Row(
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            child: Image.asset(
-              AppConstants.churchLogoAsset,
-              fit: BoxFit.cover,
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                AppConstants.churchLogoAsset,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const Icon(Icons.church, color: AppColors.primaryBlue),
+              ),
             ),
           ),
           const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              AppConstants.churchName,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                AppConstants.churchName,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryBlue,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              Text(
+                AppConstants.churchSlogan.toUpperCase(),
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.fireGold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
           ),
+          // Flexible(
+          //   child: Text(
+          //     AppConstants.churchName,
+          //     overflow: TextOverflow.ellipsis,
+          //     style: theme.textTheme.titleMedium,
+          //   ),
+          // ),
         ],
       ),
       actions: actions,
