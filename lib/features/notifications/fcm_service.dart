@@ -18,7 +18,8 @@ import '../../core/router/app_routes.dart';
 /// - App en segundo plano y el usuario toca la notificacion.
 /// - App cerrada y el usuario la abre tocando la notificacion.
 ///
-/// En ambos casos de "toque", navega directamente a `/live`.
+/// En ambos casos de "toque", navega directamente a Home (donde ahora
+/// vive el Live embebido; ya no existe una ruta /live separada).
 class FcmService {
   FcmService(this._container);
 
@@ -34,11 +35,11 @@ class FcmService {
     await messaging.subscribeToTopic(AppConstants.fcmTopicLive);
 
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => _goToLive());
+    FirebaseMessaging.onMessageOpenedApp.listen((_) => _goToHome());
 
     final initialMessage = await messaging.getInitialMessage();
     if (initialMessage != null) {
-      _goToLive();
+      _goToHome();
     }
   }
 
@@ -47,13 +48,13 @@ class FcmService {
       'Notificacion recibida con la app abierta: ${message.notification?.title}',
       name: 'FcmService',
     );
-    // La pantalla de inicio y /live ya reaccionan solas al cambio en
-    // Firestore. Si mas adelante se quiere un aviso visual (SnackBar,
-    // banner) con la app abierta, este es el lugar para agregarlo.
+    // La pantalla de inicio ya reacciona sola al cambio en Firestore.
+    // Si mas adelante se quiere un aviso visual (SnackBar, banner) con
+    // la app abierta, este es el lugar para agregarlo.
   }
 
-  void _goToLive() {
-    _container.read(appRouterProvider).go(AppRoutes.live);
+  void _goToHome() {
+    _container.read(appRouterProvider).go(AppRoutes.home);
   }
 }
 

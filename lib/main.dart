@@ -2,9 +2,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode_provider.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -22,11 +24,19 @@ Future<void> main() async {
 
   _configureForLowEndDevices();
 
+  final prefs = await SharedPreferences.getInstance();
+
   // Se crea el ProviderContainer explicitamente (en vez de dejar que
   // ProviderScope lo cree internamente) porque FcmService necesita leer
   // el router antes de que exista un arbol de widgets, para poder
-  // navegar a /live al abrir la app desde una notificacion.
-  final container = ProviderContainer();
+  // navegar a Home al abrir la app desde una notificacion. Tambien es
+  // donde se inyecta la instancia real de SharedPreferences (ya
+  // cargada) para el provider del tema.
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+    ],
+  );
 
   await FcmService(container).initialize();
 
@@ -58,13 +68,14 @@ class IglesiaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: 'Iglesia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       routerConfig: router,
     );
   }

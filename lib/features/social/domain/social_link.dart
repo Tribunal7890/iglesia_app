@@ -15,4 +15,9 @@ class SocialLink {
   final String name;
   final String url;
   final IconData icon;
+
+  /// Algunas redes (WhatsApp, Telegram, pagina web) todavia no tienen URL
+  /// real configurada en AppConstants. En vez de generar un link roto, la
+  /// UI usa esto para mostrarlas como "Proximamente".
+  bool get isConfigured => url.trim().isNotEmpty;
 }

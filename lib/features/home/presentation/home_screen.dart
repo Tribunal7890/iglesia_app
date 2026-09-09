@@ -1,118 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../core/responsive/breakpoints.dart';
-import '../../../core/router/app_routes.dart';
+import '../../live/presentation/widgets/live_section.dart';
+import '../../social/presentation/widgets/social_priority_row.dart';
+import 'widgets/welcome_section.dart';
 
-/// Pantalla de inicio.
+/// Contenido del Home.
 ///
-/// Por ahora muestra informacion basica de la iglesia y accesos a
-/// Live / Redes sociales. El estado real del Live (isLive, titulo, etc.)
-/// se conectara a Firestore en la siguiente etapa; aqui solo se deja
-/// preparada la estructura visual y responsive.
+/// Ya no es una pantalla con su propio Scaffold/AppBar: `MainScreen` es
+/// quien pone el `ChurchAppBar` y el menu inferior. Esto es solo el
+/// contenido de la pestaña "Home" dentro de ese contenedor.
+///
+/// Orden de secciones (tal como se pidio): Live -> texto de bienvenida
+/// -> redes sociales prioritarias.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(AppConstants.churchName)),
-      body: SafeArea(
-        child: ResponsiveBuilder(
-          builder: (context, screenSize) {
-            final horizontalPadding = responsiveValue<double>(
-              context,
-              phone: 16,
-              tablet: 48,
-            );
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        children: [
+          // Seccion 1: Live. Ocupa una posicion destacada (primera cosa
+          // que se ve al entrar). Misma logica/estado que ya funcionaba,
+          // solo reempaquetada como seccion (ver live_section.dart).
+          const LiveSection(),
 
-            final content = _HomeContent(
-              onLiveTap: () => context.push(AppRoutes.live),
-              onSocialTap: () => context.push(AppRoutes.social),
-            );
+          const SizedBox(height: 20),
 
-            return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-                vertical: 24,
-              ),
-              child: ConstrainedBox(
-                // En tablets no dejamos que el contenido se estire sin
-                // limite: se centra con un ancho maximo legible.
-                constraints: BoxConstraints(
-                  maxWidth: screenSize == ScreenSize.tablet ? 720 : double.infinity,
-                ),
-                child: content,
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
+          // Seccion 2: texto de bienvenida.
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: WelcomeSection(),
+          ),
 
-class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.onLiveTap, required this.onSocialTap});
+          const SizedBox(height: 24),
 
-  final VoidCallback onLiveTap;
-  final VoidCallback onSocialTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          AppConstants.churchName,
-          style: theme.textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          AppConstants.churchDescription,
-          style: theme.textTheme.bodyMedium,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 32),
-        // Placeholder del estado del live. Se reemplaza por datos reales
-        // de Firestore en la siguiente etapa.
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
+          // Seccion 3: redes sociales (version prioritaria; el listado
+          // completo esta en la pestaña Redes).
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.circle,
-                  size: 12,
-                  color: theme.colorScheme.outline,
-                ),
-                const SizedBox(height: 12),
                 Text(
-                  'Sin transmision activa por el momento',
-                  style: theme.textTheme.bodyLarge,
-                  textAlign: TextAlign.center,
+                  'Nuestras redes',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: onLiveTap,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Ver transmision'),
-                ),
+                const SizedBox(height: 8),
+                const SocialPriorityRow(),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: onSocialTap,
-          icon: const Icon(Icons.share),
-          label: const Text('Redes sociales'),
-        ),
-      ],
+
+          const SizedBox(height: 16),
+        ],
+      ),
     );
   }
 }

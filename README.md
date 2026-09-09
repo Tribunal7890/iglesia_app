@@ -386,8 +386,137 @@ canal configurado y esperar hasta 15 minutos: `live/current` en
 Firestore deberia actualizarse solo, y deberia llegar la notificacion
 push. Para ver los logs de la funcion: `firebase functions:log`.
 
+## Etapa 3: Rediseño de interfaz, navegación y modo oscuro (ya implementado)
+
+Se reestructuraron las pantallas y la navegación. **No se toco la lógica
+de Firestore, del Live (provider/repository/modelo), ni de FCM** — solo
+se reempaquetó como se explica abajo.
+
+### Estructura nueva
+
+```
+SplashScreen (ruta "/")
+  -> MainScreen (ruta "/home")
+       Scaffold unico con:
+       - ChurchAppBar (logo + nombre, compartido)
+       - IndexedStack con las 4 pestañas (preserva el estado de cada una)
+       - AppBottomNavigation (NavigationBar de Material 3)
+         Home | Redes | Privacidad | Configuración
+```
+
+- **`AppRoutes`/`GoRouter`** ahora solo tiene 2 rutas (`/` splash,
+  `/home` MainScreen). Redes, Privacidad y Configuración **ya no son
+  rutas**: son pestañas dentro de `MainScreen`, controladas por estado
+  local simple (no Riverpod: es puramente UI, sigue el mismo criterio
+  del proyecto de "no usar Riverpod donde no hace falta").
+- **`ChurchAppBar`** (`core/widgets/church_app_bar.dart`) y
+  **`AppBottomNavigation`** (`core/widgets/app_bottom_navigation.dart`):
+  una sola instancia de cada uno en `MainScreen`, no se repiten por
+  pantalla.
+- **El Live ya no es una pantalla propia.** Su lógica (provider, estado,
+  reproductor, pantalla completa) se extrajo tal cual a
+  `features/live/presentation/widgets/live_section.dart` (`LiveSection`),
+  que ahora se embebe como la primera sección del Home. El controller,
+  los flags (`autoPlay`, `isLive: true`), y el mecanismo de pantalla
+  completa con `YoutubePlayerBuilder` son exactamente los mismos que ya
+  funcionaban — solo se movieron de "pantalla completa propia" a
+  "sección embebida".
+- **`FcmService`**: al tocar una notificación, ahora navega a `/home`
+  en vez de `/live` (esa ruta ya no existe; el Live vive en Home). El
+  resto de la lógica (permiso, suscripción al topic, los 3 casos de
+  foreground/background/terminated) no cambió.
+
+### Pantallas
+
+- **`SplashScreen`** — logo (círculo con ícono de respaldo, ver abajo) +
+  nombre de la iglesia + `LinearProgressIndicator`, fade-in suave, y
+  navegación automática a Home después de ~1.6s.
+- **`HomeScreen`** — ahora es solo contenido (sin Scaffold propio):
+  `LiveSection` → `WelcomeSection` (texto editable en
+  `AppConstants.welcomeMessage`) → `SocialPriorityRow` (WhatsApp,
+  YouTube, Facebook destacados).
+- **`SocialScreen`** — listado completo con `SocialCard` (tarjetas
+  grandes) para las 7 redes. Las que no tienen URL configurada
+  (`AppConstants.whatsappUrl`, `telegramUrl`, `websiteUrl` — vacías por
+  ahora) se muestran atenuadas con "Próximamente" en vez de un link
+  roto.
+- **`PrivacyPolicyScreen`** (nueva) — texto de placeholder organizado en
+  las secciones pedidas (Introducción, Información recopilada, YouTube,
+  Firebase, Notificaciones, etc.), desplazable, listo para reemplazar
+  por el texto oficial.
+- **`SettingsScreen`** (nueva) — switch de modo oscuro.
+
+### Redes sociales: fuente única de datos
+
+`features/social/domain/social_links_data.dart` (`SocialLinksData`)
+centraliza la lista completa de redes, construida desde `AppConstants`.
+Tanto `HomeScreen` (fila prioritaria) como `SocialScreen` (listado
+completo) leen de ahí — agregar o cambiar una URL se hace en un solo
+lugar. La lógica de abrir un link (`openSocialLink`, en
+`features/social/application/social_actions.dart`) también está
+centralizada para no duplicarla entre las dos pantallas.
+
+### Modo oscuro persistente
+
+- `core/theme/theme_mode_provider.dart`: `ThemeModeNotifier`
+  (Riverpod `StateNotifier<ThemeMode>`), simple a propósito — un solo
+  valor, sin capas extra.
+- Persistencia con **`shared_preferences`** (nueva dependencia; no había
+  ninguna solución de almacenamiento local en el proyecto todavía, y es
+  la opción estándar más liviana para un solo valor como este).
+- `main.dart` carga `SharedPreferences.getInstance()` antes de
+  `runApp` y lo inyecta al `ProviderContainer` mediante
+  `sharedPreferencesProvider.overrideWithValue(prefs)`.
+- `AppTheme.light`/`AppTheme.dark` (ya existían) no cambiaron — solo
+  `MaterialApp.router` ahora usa `ref.watch(themeModeProvider)` en vez
+  de tener `ThemeMode.system` fijo.
+
+### Logo de la iglesia (importante)
+
+**No existía ningún archivo de logo en el proyecto**, y no se inventó
+uno ficticio. `ChurchAppBar` y `SplashScreen` usan un `CircleAvatar`
+con `Icon(Icons.church)` como respaldo visual. Para poner el logo real:
+
+1. Colocar el archivo en `assets/images/logo.png` (o el nombre que
+   prefieras).
+2. En `pubspec.yaml`, descomentar:
+   ```yaml
+   assets:
+     - assets/images/
+   ```
+3. Actualizar `AppConstants.churchLogoAsset` con la ruta correcta (ya
+   apunta a `assets/images/logo.png` por defecto).
+4. En `ChurchAppBar` y `SplashScreen`, reemplazar el `child: Icon(...)`
+   del `CircleAvatar` por `backgroundImage:
+   const AssetImage(AppConstants.churchLogoAsset)`.
+
+### Verificación (checklist del pedido original)
+
+- [x] Sin rutas/imports rotos (se revisaron todos los paths relativos
+      nuevos y se verificó que no quedan referencias a `/live`,
+      `/social` ni a `live_screen.dart`).
+- [x] Navegación: Splash → Home automático; los 4 tabs cambian sin
+      perder estado (`IndexedStack`).
+- [x] Modo oscuro: switch en Configuración, persistente entre
+      reinicios.
+- [x] Logo: ícono de respaldo consistente (no hay logo real todavía,
+      ver arriba).
+- [x] Bottom nav: único, en `MainScreen`, con el tab activo destacado.
+- [x] Home muestra el Live (misma lógica de antes, solo reempaquetada).
+- [x] Redes sociales funcionan (con manejo de "Próximamente" para las
+      no configuradas).
+- [x] Política de privacidad con scroll.
+- [x] Configuración con el switch de modo oscuro.
+- [x] Splash Screen ya no es una pantalla blanca.
+
+No se pudo correr `flutter analyze`/`pub get` real (este entorno no
+tiene el SDK de Flutter instalado): la verificación fue una revisión
+manual de cada import, tipo y widget usado. Correr
+`flutter clean && flutter pub get && flutter run` para confirmar de tu
+lado.
+
 ## Proximos pasos posibles (no pedidos todavia)
-- Restringir el schedule a horarios especificos si se necesita revisar
-  mas seguido sin pasarse de cuota.
+- Restringir el schedule de la Cloud Function a horarios especificos si
+  se necesita revisar mas seguido sin pasarse de cuota.
 - Aviso visual (banner/SnackBar) para cuando llega una notificacion con
   la app abierta.
