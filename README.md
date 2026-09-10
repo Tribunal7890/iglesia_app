@@ -386,6 +386,66 @@ canal configurado y esperar hasta 15 minutos: `live/current` en
 Firestore deberia actualizarse solo, y deberia llegar la notificacion
 push. Para ver los logs de la funcion: `firebase functions:log`.
 
+### Corrección: pantalla completa no funcionaba embebida en Home
+
+**Síntoma:** al presionar el botón de pantalla completa, el dispositivo
+rotaba a horizontal pero el video no ocupaba toda la pantalla (seguían
+viéndose el AppBar, el resto del Home, etc.).
+
+**Causa:** `YoutubePlayerBuilder` detecta cuándo activar pantalla
+completa midiendo el tamaño de su propio contenedor (usa un
+`OrientationBuilder` internamente). En la Etapa 3, quedó envolviendo
+solo la tarjeta del video dentro del `ListView` del Home — y esa
+tarjeta, por su relación de aspecto 16:9, ya es "más ancha que alta"
+incluso con el telefono en modo portrait. El paquete nunca detectaba
+correctamente el cambio real de orientación del dispositivo.
+
+**Solución:** se movió la creación del `YoutubePlayerController` y el
+`YoutubePlayerBuilder` desde una sección anidada (`live_section.dart`,
+eliminado) hacia `HomeScreen` mismo, que ahora envuelve **toda la
+pestaña** (no solo el video) cuando hay un Live activo:
+- `HomeScreen` — decide si hay Live activo (`liveStateProvider`) y
+  delega en `_HomeWithLivePlayer` (controller) o construye
+  directamente con un placeholder.
+- `features/home/presentation/widgets/live_active_slot.dart` —
+  `LiveActiveSlot`: arma el layout responsive (video + detalles),
+  recibe el `player` ya construido por `YoutubePlayerBuilder`.
+- `features/home/presentation/widgets/live_status_placeholder.dart` —
+  `LiveStatusPlaceholder`: los estados sin reproductor (cargando, sin
+  transmisión, error).
+
+Ningún cambio en Firestore, en el provider del Live, ni en los flags
+del reproductor (`autoPlay`, `mute`, `isLive`) — solo en **dónde** vive
+`YoutubePlayerBuilder` en el árbol de widgets.
+
+### Corrección 2: pantalla completa mostraba el AppBar y el NavigationBar
+
+**Síntoma:** con la corrección anterior, la orientación ya cambiaba bien,
+pero en pantalla completa seguían visibles el `AppBar` y el
+`NavigationBar` (el video quedaba "apretado" entre los dos).
+
+**Causa:** `YoutubePlayerBuilder` solo puede crecer a pantalla completa
+dentro de lo que le deja **su propio contenedor**. Tras la corrección 1
+envolvía el contenido de la pestaña Home — pero el `AppBar` y el
+`NavigationBar` viven en el `Scaffold` de `MainScreen`, un nivel más
+arriba, fuera de ese contenedor. Por eso nunca se ocultaban.
+
+**Solución:** se movió el `YoutubePlayerController` y el
+`YoutubePlayerBuilder` una vez más, ahora a `MainScreen`, envolviendo el
+`Scaffold` **completo** (`ChurchAppBar` + `IndexedStack` de las 4
+pestañas + `AppBottomNavigation`) — igual que en la Etapa 2 original,
+cuando el Live tenía su propia pantalla. `HomeScreen` volvió a ser
+puramente presentacional: recibe `liveSlot` ya armado por `MainScreen`,
+no crea el controller ni sabe nada de `YoutubePlayerBuilder`.
+
+**Costo aceptado:** cuando el Live pasa de inactivo a activo (o
+viceversa), `MainScreen` se reconstruye entero para poder envolverlo en
+`YoutubePlayerBuilder`, así que las otras 3 pestañas (Redes, Privacidad,
+Configuración) pierden su estado (scroll, etc.) en ese momento puntual.
+Mientras el Live sigue activo o sigue inactivo, no hay reconstrucciones
+extra — solo ocurre justo cuando cambia el estado del Live, que no es
+frecuente.
+
 ## Etapa 3: Rediseño de interfaz, navegación y modo oscuro (ya implementado)
 
 Se reestructuraron las pantallas y la navegación. **No se toco la lógica
@@ -414,13 +474,12 @@ SplashScreen (ruta "/")
   una sola instancia de cada uno en `MainScreen`, no se repiten por
   pantalla.
 - **El Live ya no es una pantalla propia.** Su lógica (provider, estado,
-  reproductor, pantalla completa) se extrajo tal cual a
-  `features/live/presentation/widgets/live_section.dart` (`LiveSection`),
-  que ahora se embebe como la primera sección del Home. El controller,
-  los flags (`autoPlay`, `isLive: true`), y el mecanismo de pantalla
-  completa con `YoutubePlayerBuilder` son exactamente los mismos que ya
-  funcionaban — solo se movieron de "pantalla completa propia" a
-  "sección embebida".
+  reproductor, pantalla completa) vive ahora directamente en
+  `HomeScreen` y en `features/home/presentation/widgets/` (ver sección
+  "Corrección: pantalla completa..." más abajo para el detalle exacto y
+  por qué no quedó en un widget anidado). El controller, los flags
+  (`autoPlay`, `isLive: true`), y el mecanismo de pantalla completa con
+  `YoutubePlayerBuilder` son exactamente los mismos que ya funcionaban.
 - **`FcmService`**: al tocar una notificación, ahora navega a `/home`
   en vez de `/live` (esa ruta ya no existe; el Live vive en Home). El
   resto de la lógica (permiso, suscripción al topic, los 3 casos de

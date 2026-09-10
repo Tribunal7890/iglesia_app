@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:iglesia_app/core/theme/app_theme.dart';
 
 /// Menu inferior unico de la app. Vive solo en `MainScreen`; ninguna
 /// pantalla individual crea su propio bottom nav.
@@ -21,26 +20,23 @@ class AppBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NavigationBar(
-      backgroundColor: Colors.white,
-      indicatorColor: AppColors.primaryBlue.withOpacity(0.12),
-      elevation: 6,
       selectedIndex: currentIndex,
       onDestinationSelected: onDestinationSelected,
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home, color: AppColors.primaryBlue),
-          label: 'Inicio',
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
         ),
         NavigationDestination(
           icon: Icon(Icons.share_outlined),
-          selectedIcon: Icon(Icons.share, color: AppColors.primaryBlue),
+          selectedIcon: Icon(Icons.share),
           label: 'Redes',
         ),
         NavigationDestination(
           icon: Icon(Icons.lock_outline),
-          selectedIcon: Icon(Icons.lock, color: AppColors.primaryBlue),
-          label: 'Políticas',
+          selectedIcon: Icon(Icons.lock),
+          label: 'Privacidad',
         ),
         NavigationDestination(
           icon: Icon(Icons.settings_outlined),

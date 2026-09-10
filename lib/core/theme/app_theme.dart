@@ -15,17 +15,14 @@ class AppTheme {
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primaryBlue,
-      primary: AppColors.primaryBlue,
-      secondary: AppColors.fireGold,
-      surface: AppColors.bgSurface,
+      seedColor: _seedColor,
+      brightness: Brightness.light,
     );
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'serif',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.bgSurface,
+      scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.onSurface,
@@ -72,16 +69,4 @@ class AppTheme {
       ),
     );
   }
-}
-
-class AppColors {
-  static const Color primaryBlue = Color(0xFF0D284E); // Azul celestial profundo
-  static const Color fireGold = Color(0xFFD97706); // Dorado fuego y unción
-  static const Color liveRed = Color(0xFFE11D48); // Rojo vivo para tag EN VIVO
-  static const Color bgSurface = Color(0xFFFCF9F3); // Crema suave / marfil
-  static const Color cardSurface = Colors.white;
-  static const Color textMain = Color(0xFF1E293B); // Gris oscuro legible
-  static const Color textMuted = Color(0xFF64748B); // Gris secundario
-  static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color greenWhatsApp = Color(0xFF25D366);
 }

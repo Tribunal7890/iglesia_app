@@ -6,8 +6,7 @@ class AppConstants {
   AppConstants._();
 
   // --- Info de la iglesia (placeholder, ajustar con datos reales) ---
-  static const String churchName = 'Hospital Sobrenatural';
-  static const String churchSlogan = 'Iglesia Cristiana';
+  static const String churchName = 'Nombre de la Iglesia';
   static const String churchDescription =
       'Bienvenido a la aplicacion oficial de la iglesia.';
   static const String welcomeMessage = 'Bienvenidos a nuestra iglesia';
@@ -17,12 +16,11 @@ class AppConstants {
   /// descomenta la entrada en `pubspec.yaml` (seccion `flutter: assets:`)
   /// y actualiza `ChurchAppBar`/`SplashScreen` para usar `AssetImage` en
   /// vez del icono de respaldo. Ver README, seccion "Logo de la iglesia".
-  static const String churchLogoAsset = 'assets/images/logo.jpeg';
+  static const String churchLogoAsset = 'assets/images/logo.png';
 
   // --- Firestore ---
   static const String liveCollection = 'live';
-  static const String liveDocId =
-      'current'; // documento unico con el estado actual del live
+  static const String liveDocId = 'current'; // documento unico con el estado actual del live
 
   // --- Redes sociales ---
   // Prioridad visual en Home: WhatsApp, YouTube, Facebook.

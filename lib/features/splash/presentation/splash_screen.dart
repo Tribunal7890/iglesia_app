@@ -60,11 +60,10 @@ class _SplashScreenState extends State<SplashScreen>
                 CircleAvatar(
                   radius: 56,
                   backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Image.asset(
-                    AppConstants.churchLogoAsset,
-                    fit: BoxFit.cover,
-                    width: 56,
-                    height: 56,
+                  child: Icon(
+                    Icons.church,
+                    size: 56,
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
                 const SizedBox(height: 20),

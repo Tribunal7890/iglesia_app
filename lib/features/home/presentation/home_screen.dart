@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../live/presentation/widgets/live_section.dart';
 import '../../social/presentation/widgets/social_priority_row.dart';
 import 'widgets/welcome_section.dart';
 
-/// Contenido del Home.
+/// Contenido del Home: Live -> bienvenida -> redes prioritarias.
 ///
-/// Ya no es una pantalla con su propio Scaffold/AppBar: `MainScreen` es
-/// quien pone el `ChurchAppBar` y el menu inferior. Esto es solo el
-/// contenido de la pestaña "Home" dentro de ese contenedor.
-///
-/// Orden de secciones (tal como se pidio): Live -> texto de bienvenida
-/// -> redes sociales prioritarias.
+/// `liveSlot` lo arma `MainScreen` (no este widget): ahi es donde vive
+/// el `YoutubePlayerController` y el `YoutubePlayerBuilder`, porque para
+/// que la pantalla completa oculte el AppBar y el NavigationBar,
+/// `YoutubePlayerBuilder` tiene que envolver el Scaffold completo, no
+/// solo esta pestaña. Ver el comentario en `main_screen.dart`.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.liveSlot});
+
+  final Widget liveSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -21,14 +21,10 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
-          // Seccion 1: Live. Ocupa una posicion destacada (primera cosa
-          // que se ve al entrar). Misma logica/estado que ya funcionaba,
-          // solo reempaquetada como seccion (ver live_section.dart).
-          const LiveSection(),
+          liveSlot,
 
           const SizedBox(height: 20),
 
-          // Seccion 2: texto de bienvenida.
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: WelcomeSection(),
@@ -36,8 +32,6 @@ class HomeScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          // Seccion 3: redes sociales (version prioritaria; el listado
-          // completo esta en la pestaña Redes).
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
