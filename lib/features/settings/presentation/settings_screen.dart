@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 
-/// Contenido de la pestaña "Configuracion". Por ahora, una sola opcion:
-/// el switch de modo oscuro. Estructurado en secciones (Apariencia, ...)
-/// para poder agregar mas opciones despues sin reorganizar todo.
+/// Contenido de la pestaña "Configuracion".
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -26,6 +26,14 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (enabled) {
               ref.read(themeModeProvider.notifier).toggleDark(enabled);
             },
+          ),
+          const _SectionHeader('Administración'),
+          ListTile(
+            leading: const Icon(Icons.admin_panel_settings_outlined),
+            title: const Text('Administración'),
+            subtitle: const Text('Acceso solo para administradores'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.adminLogin),
           ),
         ],
       ),

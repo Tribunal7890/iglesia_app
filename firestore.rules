@@ -12,6 +12,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // admins/{uid}: cada usuario autenticado solo puede leer SU PROPIO
+    // documento (para poder comprobar si es administrador) -- nunca la
+    // coleccion completa ni el documento de otro uid. Nadie puede
+    // escribir desde el cliente: los documentos de administradores se
+    // crean a mano en Firebase Console (Etapa 1) o via Cloud Functions
+    // en el futuro (nunca desde la app), justamente para que un
+    // administrador no pueda auto-otorgarse mas permisos.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     // Por defecto, todo lo demas queda cerrado.
     match /{document=**} {
       allow read, write: if false;

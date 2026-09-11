@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/admin_login_page.dart';
+import '../../features/admin/presentation/admin_panel_page.dart';
 import '../../features/main/presentation/main_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import 'app_routes.dart';
@@ -9,10 +11,6 @@ import 'app_routes.dart';
 /// Provider del router. Usar un provider (en vez de un GoRouter global
 /// estatico) permite mas adelante reaccionar a estado externo si hiciera
 /// falta (por ejemplo, redirecciones), sin reescribir esta clase.
-///
-/// Solo 2 rutas: la Splash Screen (inicial) y MainScreen (que por dentro
-/// controla Home/Redes/Privacidad/Configuracion con su propio estado,
-/// no con mas rutas de GoRouter).
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.splash,
@@ -27,6 +25,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.home,
         name: 'home',
         pageBuilder: (context, state) => _buildPage(state, const MainScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.adminLogin,
+        name: 'adminLogin',
+        pageBuilder: (context, state) => _buildPage(state, const AdminLoginPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.adminPanel,
+        name: 'adminPanel',
+        pageBuilder: (context, state) => _buildPage(state, const AdminPanelPage()),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

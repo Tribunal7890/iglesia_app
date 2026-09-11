@@ -1,26 +1,44 @@
 {
   "project_info": {
-    "project_number": "178454981879",
-    "project_id": "iglesiaapp-f9385",
-    "storage_bucket": "iglesiaapp-f9385.firebasestorage.app"
+    "project_number": "648370371993",
+    "project_id": "iglesiaapp-c8616",
+    "storage_bucket": "iglesiaapp-c8616.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:178454981879:android:6cc5f7858df1afa59f77f2",
+        "mobilesdk_app_id": "1:648370371993:android:670a22513193a723b82708",
         "android_client_info": {
           "package_name": "com.example.iglesia_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "648370371993-cs4a1mkn3d96negus7c0rim8hve5tilv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.iglesia_app",
+            "certificate_hash": "e9ba622a5a8e02331dad56ddf42dc2f84d031ab6"
+          }
+        },
+        {
+          "client_id": "648370371993-2o4a2h6jph0b9j531ek7e5flhohti4ae.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyDzylu9JFfA8OM0a4u4rPb5up7p-oYeIko"
+          "current_key": "AIzaSyAhMwGFbn8KBm1tmGD0_wsStvSm5_CGebs"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "648370371993-2o4a2h6jph0b9j531ek7e5flhohti4ae.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

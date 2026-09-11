@@ -10,17 +10,19 @@ import 'core/theme/theme_mode_provider.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'features/admin/application/auth_service.dart';
 import 'features/notifications/fcm_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Firebase, FCM y el resto de este bloque se activan juntos una vez
-  // completada la configuracion real del proyecto (ver README:
-  // "Configurar Firebase").
+  // Firebase, FCM, Google Sign-In y el resto de este bloque se activan
+  // juntos una vez completada la configuracion real del proyecto (ver
+  // README: "Configurar Firebase" y "Etapa 1: Google Sign-In").
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  await AuthService.ensureGoogleSignInInitialized();
 
   _configureForLowEndDevices();
 

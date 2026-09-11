@@ -17,9 +17,18 @@ dependencies:
   go_router: ^14.2.0
 
   # --- Firebase ---
-  firebase_core: ^3.3.0
-  cloud_firestore: ^5.2.0
-  firebase_messaging: ^15.0.4
+  # Actualizado a la generacion actual (antes: firebase_core ^3.3.0,
+  # cloud_firestore ^5.2.0, firebase_messaging ^15.0.4). Fue necesario
+  # para poder agregar firebase_auth, que solo es compatible con
+  # firebase_core 4.x -- todos los paquetes de Firebase se versionan en
+  # conjunto y deben quedar en la misma generacion o `pub get` falla.
+  firebase_core: ^4.8.0
+  cloud_firestore: ^6.4.0
+  firebase_messaging: ^16.2.1
+
+  # --- Autenticacion administrativa (Etapa 1) ---
+  firebase_auth: ^6.5.0
+  google_sign_in: ^7.2.0
 
   # --- Reproductor de YouTube ---
   # Usa flutter_inappwebview por debajo (no webview_flutter), evitando el

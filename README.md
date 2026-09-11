@@ -574,6 +574,139 @@ manual de cada import, tipo y widget usado. Correr
 `flutter clean && flutter pub get && flutter run` para confirmar de tu
 lado.
 
+## Panel administrativo — Etapa 1: Google Sign-In + autorización (ya implementado)
+
+Primer paso de un sistema de administración más amplio (ver plan
+completo abajo). Esta etapa **solo** cubre: login con Google y
+verificación de que esa cuenta está autorizada como administrador. El
+panel real (editar iglesia, redes, Live, notificaciones) es la Etapa 4.
+
+### Actualización de versiones de Firebase (importante)
+
+`firebase_auth` (necesario para esta etapa) solo es compatible con
+`firebase_core` 4.x. El proyecto estaba en la generación 3.x/5.x/15.x,
+así que se actualizó todo el stack de Firebase junto (no se puede
+actualizar un paquete de Firebase sin los demás — deben quedar en la
+misma generación):
+
+```yaml
+firebase_core: ^4.8.0        # antes ^3.3.0
+cloud_firestore: ^6.4.0      # antes ^5.2.0
+firebase_messaging: ^16.2.1  # antes ^15.0.4
+firebase_auth: ^6.5.0        # nuevo
+google_sign_in: ^7.2.0       # nuevo — API rediseñada en 7.x
+                              # (GoogleSignIn.instance.authenticate(),
+                              # no la vieja GoogleSignIn().signIn())
+```
+
+Nada del código de Firestore/Live/FCM que ya funcionaba se modificó —
+son bumps de versión de las dependencias, no reescrituras. Aun así,
+probá que Live y las notificaciones sigan funcionando después de
+actualizar (ver "Cómo probar esta etapa" abajo).
+
+### Archivos nuevos
+
+```
+lib/features/admin/
+├── domain/
+│   ├── admin_user.dart        # modelo del documento admins/{uid}
+│   └── admin_auth_state.dart  # SignedOut / Unauthorized / Authorized(admin)
+├── data/
+│   └── admin_repository.dart  # lee admins/{uid} en Firestore (solo lectura)
+├── application/
+│   ├── auth_service.dart      # Google Sign-In (API 7.x) + Firebase Auth
+│   └── auth_providers.dart    # providers de Riverpod
+└── presentation/
+    ├── admin_login_page.dart  # AdminLoginPage
+    └── admin_panel_page.dart  # AdminPanelPage (placeholder de esta etapa)
+```
+
+### Archivos modificados
+
+- `pubspec.yaml` — versiones de Firebase + `firebase_auth` + `google_sign_in`.
+- `lib/core/router/app_routes.dart` — se agregaron `adminLogin` (`/admin`)
+  y `adminPanel` (`/admin/panel`). Splash/Home no cambiaron.
+- `lib/core/router/app_router.dart` — se agregaron las 2 rutas nuevas.
+- `lib/features/settings/presentation/settings_screen.dart` — se agregó
+  la sección "Administración" con un `ListTile` que navega a
+  `/admin`. El resto (modo oscuro) no se tocó.
+- `lib/main.dart` — se preparó (comentado, igual que el resto de
+  Firebase) `AuthService.ensureGoogleSignInInitialized()`.
+- `firestore.rules` — se agregó la regla de `admins/{uid}`: cada usuario
+  autenticado solo puede leer **su propio** documento (para poder
+  comprobar si es admin), nunca la colección completa ni el de otro uid.
+  Nadie puede escribir desde el cliente. La regla de `live/{docId}` no
+  se tocó.
+
+### Cambios en Firebase Console (a hacer de tu lado)
+
+1. **Authentication → Sign-in method** → habilitar el proveedor **Google**.
+2. **Obtener el SHA-1 de debug** (necesario para que Google Sign-In
+   funcione en Android, incluso en modo debug):
+   ```bash
+   cd android
+   ./gradlew signingReport
+   ```
+   Buscar el bloque `Variant: debug` → copiar el valor de `SHA1`.
+3. En Firebase Console → ⚙️ Configuración del proyecto → tu app Android
+   → **Agregar huella digital** → pegar ese SHA-1.
+4. Descargar el `google-services.json` actualizado (botón en la misma
+   pantalla) y reemplazar el que tenés en `android/app/google-services.json`.
+5. Crear manualmente el primer administrador:
+   - Corré la app, andá a Configuración → Administración → Continuar
+     con Google, iniciá sesión. Vas a ver "No tienes permisos" — es
+     esperado, todavía no existe el documento.
+   - En Firebase Console → Authentication → Users, copiá tu **UID**.
+   - En Firestore → crear colección `admins` → documento con ese UID
+     exacto como ID → campos:
+     ```
+     email: "tu correo"        (string)
+     name: "tu nombre"          (string)
+     photoUrl: ""                (string, opcional)
+     active: true                 (boolean)
+     role: "admin"                 (string)
+     createdAt: <timestamp actual>
+     ```
+   - Volvé a intentar el login: ahora debería entrar al panel.
+
+**Nota sobre release/SHA-1 de producción**: todo lo anterior es para
+**debug**. Antes de publicar en Google Play vas a necesitar repetir el
+paso 2-4 con el SHA-1 (y SHA-256) de tu **keystore de release** — eso
+lo vemos en la Etapa 10 (release + AAB), como pediste en tu plan
+original. Por ahora, con el SHA-1 de debug alcanza para desarrollar y
+probar esta etapa.
+
+### Comandos a ejecutar
+
+```bash
+flutter clean
+flutter pub get
+flutter run
+```
+
+### Cómo probar esta etapa
+
+1. Confirmar que Live y las notificaciones siguen funcionando igual que
+   antes (para descartar que la actualización de versiones de Firebase
+   haya roto algo).
+2. Usuario normal: abrir la app, no debe pedir login en ningún momento
+   para lo público (Home, Redes, Privacidad).
+3. Ir a Configuración → Administración → Continuar con Google.
+4. Con una cuenta que **no** esté en `admins`: debe mostrar "No tienes
+   permisos para acceder al panel administrativo" y volver al estado
+   de no-sesión (se cierra sesión sola).
+5. Con la cuenta que sí agregaste a `admins` (paso 5 de arriba): debe
+   entrar directo al `AdminPanelPage` (placeholder) mostrando tu nombre,
+   correo y foto de Google.
+6. Botón de cerrar sesión (ícono en el AppBar del panel): debe volver a
+   pedir login si intentás entrar de nuevo.
+7. Cerrar la app completamente y volver a abrirla estando logueado como
+   admin: no debería tener que loguearse de nuevo (Firebase Auth
+   persiste la sesión).
+
+**No avanzo a la Etapa 2 hasta que confirmes que esta funciona
+correctamente de tu lado**, tal como pediste.
+
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si
   se necesita revisar mas seguido sin pasarse de cuota.
