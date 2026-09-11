@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/widgets/church_logo_avatar.dart';
+import '../../church/application/church_settings_providers.dart';
 
 /// Splash screen: logo + nombre de la iglesia + loader horizontal,
 /// con una animacion suave de aparicion, y navegacion automatica al
 /// Home al terminar.
 ///
-/// No hay todavia un archivo de logo real en el proyecto (ver
-/// `AppConstants.churchLogoAsset` / README), asi que se usa un icono de
-/// respaldo dentro de un circulo, igual que en `ChurchAppBar`.
-class SplashScreen extends StatefulWidget {
+/// Nombre y logo se leen de `settings/church` en Firestore (igual que
+/// en `ChurchAppBar`), con reserva a `AppConstants.churchName` y el
+/// icono de respaldo mientras carga o si el documento no existe.
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
@@ -48,6 +51,12 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final settings = ref.watch(churchSettingsProvider).valueOrNull;
+
+    final name = settings?.churchName.isNotEmpty == true
+        ? settings!.churchName
+        : AppConstants.churchName;
+    final logoUrl = settings?.logoUrl ?? '';
 
     return Scaffold(
       body: SafeArea(
@@ -57,18 +66,10 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(
-                  radius: 56,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Icon(
-                    Icons.church,
-                    size: 56,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
+                ChurchLogoAvatar(logoUrl: logoUrl, radius: 56),
                 const SizedBox(height: 20),
                 Text(
-                  AppConstants.churchName,
+                  name,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge,
                 ),

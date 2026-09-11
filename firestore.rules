@@ -3,6 +3,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Reutilizable: true si el usuario autenticado tiene un documento
+    // en admins/{uid} con active == true. Se usa para las colecciones
+    // que el panel administrativo puede escribir (settings/church aqui;
+    // settings/live y otras se suman en etapas siguientes con la misma
+    // funcion, sin repetir esta logica).
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
     // El estado del Live es informacion publica de la iglesia: cualquiera
     // puede leerlo desde la app. Las escrituras estan cerradas para
     // clientes: solo las Cloud Functions (que usan el Admin SDK, y por
@@ -22,6 +33,26 @@ service cloud.firestore {
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
+    }
+
+    // settings/church: informacion publica de la iglesia (nombre, logo,
+    // contacto, etc.), visible para cualquiera. Solo un administrador
+    // autorizado puede modificarla. El codigo Dart que escribe aca
+    // todavia no existe (llega en la Etapa 4, el panel), pero la regla
+    // queda lista desde ya.
+    match /settings/church {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // social/{red}: cada documento es una red conocida (facebook,
+    // instagram, tiktok, youtube, whatsapp, website), con `enabled` y
+    // `url`. Lectura publica (la app filtra las que no esten
+    // habilitadas); escritura solo para administradores. El codigo Dart
+    // que escribe aca todavia no existe (Etapa 4).
+    match /social/{networkId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // Por defecto, todo lo demas queda cerrado.

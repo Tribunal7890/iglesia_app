@@ -7,8 +7,10 @@ import '../domain/social_link.dart';
 ///
 /// Compartido entre el Home (fila prioritaria) y la pantalla de Redes
 /// (listado completo) para no duplicar esta logica en dos lugares.
-/// Si la red todavia no tiene URL configurada (`AppConstants`), muestra
-/// un aviso de "proximamente" en vez de intentar abrir un link vacio.
+/// La guarda de `isConfigured` es una salvaguarda defensiva (por si la
+/// lista cambia justo entre que se pinta y se toca la tarjeta) -- en
+/// condiciones normales, `socialLinksProvider` ya filtra las redes sin
+/// URL antes de que lleguen aca.
 Future<void> openSocialLink(BuildContext context, SocialLink link) async {
   if (!link.isConfigured) {
     ScaffoldMessenger.of(context).showSnackBar(

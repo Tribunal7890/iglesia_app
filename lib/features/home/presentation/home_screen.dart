@@ -32,19 +32,9 @@ class HomeScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Nuestras redes',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                const SocialPriorityRow(),
-              ],
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: SocialPriorityRow(),
           ),
 
           const SizedBox(height: 16),

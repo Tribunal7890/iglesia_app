@@ -707,6 +707,151 @@ flutter run
 **No avanzo a la Etapa 2 hasta que confirmes que esta funciona
 correctamente de tu lado**, tal como pediste.
 
+## Panel administrativo — Etapa 2: Configuración de la iglesia vía Firestore (ya implementado)
+
+Conecta la app pública a `settings/church` en Firestore. **No** incluye
+el formulario de edición — eso es la Etapa 4. Por ahora, el documento
+se crea/edita a mano en Firebase Console.
+
+### Archivos nuevos
+
+```
+lib/features/church/
+├── domain/church_settings.dart              # modelo del documento settings/church
+├── data/church_settings_repository.dart      # lee settings/church (solo lectura en esta etapa)
+└── application/church_settings_providers.dart # providers de Riverpod
+lib/core/widgets/church_logo_avatar.dart       # avatar compartido: logo real o icono de respaldo
+```
+
+### Archivos modificados
+
+- `lib/core/widgets/church_app_bar.dart` — ahora lee nombre y logo desde
+  `churchSettingsProvider`, con reserva a `AppConstants.churchName` y el
+  icono de respaldo.
+- `lib/features/splash/presentation/splash_screen.dart` — mismo cambio.
+- `lib/features/home/presentation/widgets/welcome_section.dart` — ahora
+  muestra `settings/church.description`, con reserva a
+  `AppConstants.welcomeMessage`.
+- `lib/core/constants/app_constants.dart` — se quitó `churchLogoAsset`
+  (ya no hace falta un asset empaquetado: el logo ahora se administra
+  vía Firestore) y `churchDescription` (no se usaba en ningún widget).
+  `churchName` y `welcomeMessage` quedan como valores de reserva.
+- `firestore.rules` — se agregó la regla de `settings/church` (lectura
+  pública, escritura solo para administradores) y una función
+  reutilizable `isAdmin()` que las próximas colecciones administrables
+  (`settings/live`, etc.) van a reutilizar sin repetir la lógica.
+
+### Cómo probar esta etapa
+
+1. En Firestore, crear la colección `settings` con el documento
+   `church` y estos campos (podés dejar varios vacíos, la UI ya maneja
+   eso):
+   ```
+   churchName: "Nombre real de tu iglesia"   (string)
+   description: "Un texto de bienvenida real" (string)
+   logoUrl: "https://.../tu-logo.png"          (string, opcional)
+   bannerUrl: ""                                (string)
+   phone: ""
+   whatsapp: ""
+   email: ""
+   address: ""
+   website: ""
+   ```
+   (Los campos `updatedAt`/`updatedBy` los va a completar el panel en la
+   Etapa 4 — no hace falta agregarlos a mano ahora.)
+2. Reiniciar la app: el Splash, el AppBar y el texto de bienvenida del
+   Home deberían mostrar ya el nombre/logo/descripción reales, sin
+   recompilar nada.
+3. Cambiar `churchName` en Firestore mientras la app está abierta: debe
+   actualizarse solo (es un stream en tiempo real), en el AppBar y en
+   el Splash la próxima vez que se vea.
+4. Borrar el documento (o dejar `churchName` vacío): la app debe volver
+   a mostrar "Nombre de la Iglesia" (el valor de reserva), no quedar en
+   blanco ni mostrar un error.
+5. Confirmar que un usuario **no autenticado** puede seguir viendo todo
+   esto sin login (lectura pública).
+
+**No avanzo a la Etapa 3 (redes sociales dinámicas) hasta que
+confirmes que esta funciona correctamente.**
+
+## Panel administrativo — Etapa 3: Redes sociales dinámicas (ya implementado)
+
+Reemplaza la lista estática de redes (que vivía en `AppConstants`) por
+la colección `social` en Firestore. **No** incluye la pantalla para
+activar/desactivar redes ni cambiar URLs — eso es la Etapa 4. Por
+ahora, cada documento se crea/edita a mano en Firebase Console.
+
+### Nota importante: Telegram
+
+Tu estructura de Firestore pedida (punto 6) lista exactamente 6 redes:
+facebook, instagram, tiktok, youtube, whatsapp, website. La versión
+anterior (estática, Etapa 3 del rediseño de interfaz) incluía también
+Telegram en la pantalla de Redes. Como tu spec de Firestore no lo
+contempla, **lo saqué del sistema dinámico** para seguir tu estructura
+exacta. Avisame si querés que lo agregue como una 7ma red.
+
+### Archivos nuevos
+
+```
+lib/features/social/
+├── domain/social_network_key.dart        # catalogo: id de Firestore + nombre + icono por red
+├── data/social_links_repository.dart      # lee la coleccion `social`, filtra enabled+url
+└── application/social_links_providers.dart # providers de Riverpod
+```
+
+### Archivos modificados
+
+- `lib/features/social/presentation/social_screen.dart` — ahora
+  consume `socialLinksProvider` con los 4 estados pedidos: cargando,
+  con datos, vacío ("Todavía no hay redes sociales configuradas.") y
+  error.
+- `lib/features/social/presentation/widgets/social_priority_row.dart` —
+  filtra la misma lista a WhatsApp/YouTube/Facebook; si ninguna de esas
+  3 está activa, no muestra nada (ni el título "Nuestras redes").
+- `lib/features/social/presentation/widgets/social_card.dart` —
+  simplificada: ya no existe el estado atenuado "Próximamente" (la
+  lista que recibe ya viene filtrada, esas redes nunca llegan a
+  esta tarjeta).
+- `lib/features/home/presentation/home_screen.dart` — el título
+  "Nuestras redes" se movió adentro de `SocialPriorityRow` (así se
+  oculta junto con la fila cuando no hay nada que mostrar).
+- `lib/core/constants/app_constants.dart` — se quitaron las URLs
+  estáticas de redes (`whatsappUrl`, `facebookUrl`, etc.): ya no tienen
+  uso, todo viene de Firestore.
+- **Archivo eliminado**: `lib/features/social/domain/social_links_data.dart`
+  (reemplazado por `social_links_repository.dart` + `social_network_key.dart`).
+- `firestore.rules` — se agregó la regla de `social/{networkId}`
+  (lectura pública, escritura solo para administradores vía `isAdmin()`).
+
+### Cómo probar esta etapa
+
+1. En Firestore, crear la colección `social` con estos documentos
+   (podés dejar algunos sin crear — simplemente no aparecerán):
+   ```
+   social/whatsapp   { enabled: true, url: "https://wa.me/59170000000" }
+   social/youtube    { enabled: true, url: "https://youtube.com/@tu_canal" }
+   social/facebook   { enabled: true, url: "https://facebook.com/tu_pagina" }
+   social/instagram  { enabled: false, url: "" }
+   social/tiktok     { enabled: false, url: "" }
+   social/website    { enabled: false, url: "" }
+   ```
+2. En el Home: debería aparecer la fila "Nuestras redes" con WhatsApp,
+   YouTube y Facebook (las 3 activas del ejemplo).
+3. En la pestaña Redes: deberían aparecer esas mismas 3, sin Instagram,
+   TikTok ni sitio web (están `enabled: false`).
+4. Cambiar `enabled` de Instagram a `true` con una URL real: debería
+   aparecer sola en la pestaña Redes (tiempo real), sin reiniciar la
+   app.
+5. Poner `enabled: false` en las 3 redes prioritarias (WhatsApp,
+   YouTube, Facebook): la sección "Nuestras redes" del Home debe
+   desaparecer por completo, sin dejar un hueco vacío raro.
+6. Borrar toda la colección `social`: la pestaña Redes debe mostrar
+   "Todavía no hay redes sociales configuradas." (no un error, no una
+   pantalla en blanco).
+
+**No avanzo a la Etapa 4 (Panel administrativo) hasta que confirmes
+que esta funciona correctamente.**
+
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si
   se necesita revisar mas seguido sin pasarse de cuota.
