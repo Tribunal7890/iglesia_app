@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iglesia_app/core/theme/app_theme.dart';
 
 import '../../features/church/application/church_settings_providers.dart';
 import '../constants/app_constants.dart';
@@ -31,17 +32,47 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
     return AppBar(
       titleSpacing: 12,
+      shape: const Border(
+        bottom: BorderSide(
+          color: AppColors.borderLight,
+          width: 1,
+        ),
+      ),
       title: Row(
         children: [
           ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
           const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              name,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              Text(
+                AppConstants.churchSlogan.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.fireGold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
           ),
+          // Flexible(
+          //   child: Text(
+          //     name,
+          //     overflow: TextOverflow.ellipsis,
+          //     style: theme.textTheme.titleMedium,
+          //   ),
+          // ),
         ],
       ),
       actions: actions,

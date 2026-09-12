@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:iglesia_app/core/constants/app_constants.dart';
 
 /// Avatar circular con el logo de la iglesia.
 ///
@@ -10,7 +11,8 @@ import 'package:flutter/material.dart';
 /// de respaldo -- ya no hace falta un asset local empaquetado en la app,
 /// el logo se administra desde el panel (Etapa 4).
 class ChurchLogoAvatar extends StatelessWidget {
-  const ChurchLogoAvatar({super.key, required this.logoUrl, required this.radius});
+  const ChurchLogoAvatar(
+      {super.key, required this.logoUrl, required this.radius});
 
   final String logoUrl;
   final double radius;
@@ -23,10 +25,18 @@ class ChurchLogoAvatar extends StatelessWidget {
       return CircleAvatar(
         radius: radius,
         backgroundColor: theme.colorScheme.primaryContainer,
-        child: Icon(
-          Icons.church,
-          size: radius,
-          color: theme.colorScheme.onPrimaryContainer,
+        // child: Icon(
+        //   Icons.church,
+        //   size: radius,
+        //   color: theme.colorScheme.onPrimaryContainer,
+        // ),
+        child: ClipOval(
+          child: Image.asset(
+            AppConstants.logoUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) =>
+                Icon(Icons.church, color: theme.colorScheme.onPrimaryContainer),
+          ),
         ),
       );
     }
