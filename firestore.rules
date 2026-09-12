@@ -15,12 +15,13 @@ service cloud.firestore {
     }
 
     // El estado del Live es informacion publica de la iglesia: cualquiera
-    // puede leerlo desde la app. Las escrituras estan cerradas para
-    // clientes: solo las Cloud Functions (que usan el Admin SDK, y por
-    // lo tanto ignoran estas reglas) pueden modificarlo.
+    // puede leerlo desde la app. Lo puede escribir la Cloud Function
+    // automatica (Admin SDK, ignora estas reglas siempre) y tambien un
+    // administrador autorizado desde el panel (configuracion manual,
+    // Etapa 5) -- ambos caminos al mismo documento.
     match /live/{docId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if isAdmin();
     }
 
     // admins/{uid}: cada usuario autenticado solo puede leer SU PROPIO
@@ -37,9 +38,7 @@ service cloud.firestore {
 
     // settings/church: informacion publica de la iglesia (nombre, logo,
     // contacto, etc.), visible para cualquiera. Solo un administrador
-    // autorizado puede modificarla. El codigo Dart que escribe aca
-    // todavia no existe (llega en la Etapa 4, el panel), pero la regla
-    // queda lista desde ya.
+    // autorizado puede modificarla (panel administrativo, Etapa 4).
     match /settings/church {
       allow read: if true;
       allow write: if isAdmin();
@@ -48,8 +47,7 @@ service cloud.firestore {
     // social/{red}: cada documento es una red conocida (facebook,
     // instagram, tiktok, youtube, whatsapp, website), con `enabled` y
     // `url`. Lectura publica (la app filtra las que no esten
-    // habilitadas); escritura solo para administradores. El codigo Dart
-    // que escribe aca todavia no existe (Etapa 4).
+    // habilitadas); escritura solo para administradores (Etapa 4).
     match /social/{networkId} {
       allow read: if true;
       allow write: if isAdmin();

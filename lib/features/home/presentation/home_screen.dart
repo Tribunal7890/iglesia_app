@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../social/presentation/widgets/social_priority_row.dart';
 import 'widgets/welcome_section.dart';
@@ -23,23 +22,22 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
           liveSlot,
+
           const SizedBox(height: 20),
+
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: WelcomeSection(),
           ),
+
           const SizedBox(height: 24),
+
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: SocialPriorityRow(),
           ),
+
           const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              context.go('/admin/panel/iglesia');
-            },
-            child: const Text('Intentar entrar a Admin'),
-          )
         ],
       ),
     );

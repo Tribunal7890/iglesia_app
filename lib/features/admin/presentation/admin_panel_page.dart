@@ -9,9 +9,9 @@ import '../domain/admin_user.dart';
 
 /// Pantalla `AdminPanelPage`: menú de secciones del panel administrativo.
 ///
-/// Iglesia y Redes sociales ya son funcionales (Etapa 4). YouTube Live
-/// y Notificaciones quedan marcadas "Próximamente" -- son las Etapas 5
-/// a 7 de tu plan, todavía no implementadas.
+/// Iglesia, Redes sociales y YouTube Live ya son funcionales (Etapas
+/// 4-5). Notificaciones queda "Próximamente" -- son las Etapas 6-7 de
+/// tu plan, todavía no implementadas.
 ///
 /// También sirve como guarda de seguridad: si alguien llega a esta
 /// ruta sin estar autorizado (por ejemplo, reabre la app con una sesión
@@ -73,10 +73,12 @@ class AdminPanelPage extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(AppRoutes.adminSocialLinks),
                 ),
-                const _ComingSoonTile(
-                  icon: Icons.live_tv_outlined,
-                  title: 'YouTube Live',
-                  subtitle: 'Configurar y activar transmisiones',
+                ListTile(
+                  leading: const Icon(Icons.live_tv_outlined),
+                  title: const Text('YouTube Live'),
+                  subtitle: const Text('Configurar y activar transmisiones'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(AppRoutes.adminLiveSettings),
                 ),
                 const _ComingSoonTile(
                   icon: Icons.notifications_outlined,

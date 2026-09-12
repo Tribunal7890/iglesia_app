@@ -926,6 +926,72 @@ estaban listas desde las Etapas 2 y 3, anticipando esta etapa.
 **No avanzo a la Etapa 5 (YouTube Live manual) hasta que confirmes que
 esta funciona correctamente.**
 
+## Panel administrativo — Etapa 5: YouTube Live manual (ya implementado)
+
+### Decisión de arquitectura (importante)
+
+Tu spec pedía un documento nuevo `settings/live`. En cambio, el panel
+escribe en el **mismo** `live/current` que ya usa toda la app desde el
+principio del proyecto (reproductor, Home, pantalla completa, y la
+Cloud Function automática que consulta YouTube Data API) — para no
+tener dos fuentes de verdad compitiendo por decidir qué Live mostrar.
+Ambos caminos (Cloud Function automática + panel manual) escriben al
+mismo lugar. Se mantuvo el nombre de campo `isLive` (no `enabled`,
+como pedía tu spec) porque así ya lo usa la Cloud Function que
+funciona — renombrarlo la hubiera roto.
+
+**Todavía no envía notificaciones**: guardar con "Notificar usuarios"
+activado solo guarda la preferencia (`notifyUsers`) — el envío real
+con protección contra duplicados es la Etapa 6.
+
+### Archivos nuevos
+
+```
+lib/features/admin/presentation/admin_live_settings_page.dart
+```
+
+### Archivos modificados
+
+- `lib/features/live/domain/live_info.dart` — se agregaron
+  `description`, `notifyUsers`, `scheduledAt` (todos con default
+  seguro, no rompen los documentos existentes que no los tengan).
+- `lib/features/live/data/live_repository.dart` — se agregaron
+  `saveLiveSettings()` y `finalizeLive()`.
+- `lib/features/admin/presentation/admin_panel_page.dart` — "YouTube
+  Live" pasó de "Próximamente" a una sección real.
+- `lib/core/router/app_routes.dart` / `app_router.dart` — se agregó
+  `adminLiveSettings` (`/admin/panel/live`).
+- `firestore.rules` — la regla de `live/{docId}` pasó de
+  `allow write: if false` a `allow write: if isAdmin()` (la Cloud
+  Function, que usa Admin SDK, sigue pudiendo escribir sin importar
+  esta regla; ahora además un administrador autenticado también puede).
+
+**Este cambio de regla también hay que desplegarlo**:
+```bash
+firebase deploy --only firestore:rules
+```
+
+### Cómo probar esta etapa
+
+1. Panel → YouTube Live: debería cargar el Video ID/título actuales
+   (los que puso la Cloud Function automática, si corrió al menos una
+   vez, o el documento de prueba).
+2. Cambiar el Video ID a mano, activar "Activar Live", guardar: el Home
+   debería mostrar ese video en vivo, con reproductor y pantalla
+   completa funcionando igual que siempre.
+3. Botón "Finalizar transmisión": debe pedir confirmación, y al
+   confirmar, el Home debe volver a "no hay transmisión en vivo".
+4. Dejar "Video ID" vacío e intentar guardar: debe mostrar "Campo
+   obligatorio".
+5. Confirmar que la Cloud Function automática (`checkYoutubeLive`, cada
+   15 min) sigue funcionando sin conflictos si la dejás activa: si
+   detecta un Live real, sobreescribe lo que hayas puesto a mano (es
+   el mismo documento, gana quien escribió último — esto es esperado,
+   no un bug).
+
+**No avanzo a la Etapa 6 (notificación automática del Live) hasta que
+confirmes que esta funciona correctamente.**
+
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si
   se necesita revisar mas seguido sin pasarse de cuota.

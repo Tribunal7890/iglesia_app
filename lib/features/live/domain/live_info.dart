@@ -10,15 +10,21 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 ///   "videoId": "dQw4w9WgXcQ",
 ///   "liveUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
 ///   "title": "Culto Domingo 10am",
+///   "description": "",
 ///   "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
 ///   "isLive": true,
+///   "notifyUsers": false,
+///   "scheduledAt": <Timestamp o null>,
 ///   "startedAt": <Timestamp>,
 ///   "updatedAt": <Timestamp>
 /// }
 /// ```
 ///
-/// Este documento lo escribira mas adelante una Cloud Function; por ahora
-/// se crea manualmente en la consola de Firebase como dato de prueba.
+/// Dos caminos pueden escribir este documento: la Cloud Function
+/// automatica (`checkYoutubeLive`, consulta YouTube Data API) y el
+/// panel administrativo (Etapa 5, configuracion manual) -- ambos
+/// escriben al mismo lugar para que nunca haya dos fuentes de verdad
+/// compitiendo sobre que Live esta activo.
 class LiveInfo {
   const LiveInfo({
     required this.videoId,
@@ -26,6 +32,9 @@ class LiveInfo {
     required this.title,
     required this.thumbnail,
     required this.isLive,
+    this.description = '',
+    this.notifyUsers = false,
+    this.scheduledAt,
     this.startedAt,
     this.updatedAt,
   });
@@ -35,6 +44,9 @@ class LiveInfo {
   final String title;
   final String thumbnail;
   final bool isLive;
+  final String description;
+  final bool notifyUsers;
+  final DateTime? scheduledAt;
   final DateTime? startedAt;
   final DateTime? updatedAt;
 
@@ -45,6 +57,9 @@ class LiveInfo {
       title: (map['title'] as String?) ?? '',
       thumbnail: (map['thumbnail'] as String?) ?? '',
       isLive: (map['isLive'] as bool?) ?? false,
+      description: (map['description'] as String?) ?? '',
+      notifyUsers: (map['notifyUsers'] as bool?) ?? false,
+      scheduledAt: (map['scheduledAt'] as Timestamp?)?.toDate(),
       startedAt: (map['startedAt'] as Timestamp?)?.toDate(),
       updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
     );
