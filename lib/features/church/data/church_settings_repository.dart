@@ -3,10 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../domain/church_settings.dart';
 
 /// Unico punto de contacto con `settings/church` en Firestore.
-///
-/// Solo lectura en esta etapa: el metodo para guardar cambios se agrega
-/// en la Etapa 4 (Panel administrativo), junto con la pantalla que lo
-/// usa -- no antes, para no dejar codigo sin usar todavia.
 class ChurchSettingsRepository {
   ChurchSettingsRepository(this._firestore);
 
@@ -22,5 +18,16 @@ class ChurchSettingsRepository {
   /// todavia (antes de la primera configuracion del administrador).
   Stream<ChurchSettings?> watchChurchSettings() {
     return _doc.snapshots().map(ChurchSettings.fromSnapshot);
+  }
+
+  /// Solo la llama la pantalla de administracion (Etapa 4). La regla de
+  /// Firestore (`isAdmin()`) es la que realmente protege esto -- este
+  /// metodo no hace ninguna verificacion de permisos por su cuenta.
+  Future<void> saveChurchSettings(ChurchSettings settings, String updatedByUid) {
+    return _doc.set({
+      ...settings.toMap(),
+      'updatedAt': FieldValue.serverTimestamp(),
+      'updatedBy': updatedByUid,
+    }, SetOptions(merge: true));
   }
 }

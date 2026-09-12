@@ -11,8 +11,7 @@ import '../../domain/social_link.dart';
 /// no hay una segunda fuente de datos que se pueda desincronizar.
 ///
 /// Si ninguna de las 3 prioritarias esta activa todavia, no muestra
-/// nada (ni placeholders ni "proximamente") -- `HomeScreen` decide si
-/// vale la pena mostrar el titulo "Nuestras redes" segun esto.
+/// nada (ni placeholders ni "proximamente"), titulo incluido.
 class SocialPriorityRow extends ConsumerWidget {
   const SocialPriorityRow({super.key});
 

@@ -5,13 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_routes.dart';
 import '../application/auth_providers.dart';
 import '../domain/admin_auth_state.dart';
+import '../domain/admin_user.dart';
 
-/// Pantalla `AdminPanelPage`.
+/// Pantalla `AdminPanelPage`: menú de secciones del panel administrativo.
 ///
-/// PLACEHOLDER para esta etapa: solo confirma que el login + la
-/// autorización funcionan (muestra los datos del admin autenticado y el
-/// botón de cerrar sesión). Las secciones reales (Iglesia, Redes,
-/// YouTube Live, Notificaciones) se agregan en la Etapa 4.
+/// Iglesia y Redes sociales ya son funcionales (Etapa 4). YouTube Live
+/// y Notificaciones quedan marcadas "Próximamente" -- son las Etapas 5
+/// a 7 de tu plan, todavía no implementadas.
 ///
 /// También sirve como guarda de seguridad: si alguien llega a esta
 /// ruta sin estar autorizado (por ejemplo, reabre la app con una sesión
@@ -54,61 +54,104 @@ class AdminPanelPage extends ConsumerWidget {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final admin = state.admin;
-
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundImage: admin.photoUrl.isNotEmpty
-                            ? NetworkImage(admin.photoUrl)
-                            : null,
-                        child: admin.photoUrl.isEmpty
-                            ? const Icon(Icons.person)
-                            : null,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              admin.name.isNotEmpty ? admin.name : admin.email,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              admin.email,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Sesión iniciada correctamente como administrador.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Las secciones de Iglesia, Redes, YouTube Live y '
-                    'Notificaciones se agregan en la próxima etapa.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                  ),
-                ],
-              ),
+            return ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                _AdminHeader(admin: state.admin),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.church_outlined),
+                  title: const Text('Iglesia'),
+                  subtitle: const Text('Nombre, descripción, logo, contacto'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(AppRoutes.adminChurchSettings),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.share_outlined),
+                  title: const Text('Redes sociales'),
+                  subtitle: const Text('Activar/desactivar y editar URLs'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(AppRoutes.adminSocialLinks),
+                ),
+                const _ComingSoonTile(
+                  icon: Icons.live_tv_outlined,
+                  title: 'YouTube Live',
+                  subtitle: 'Configurar y activar transmisiones',
+                ),
+                const _ComingSoonTile(
+                  icon: Icons.notifications_outlined,
+                  title: 'Notificaciones',
+                  subtitle: 'Enviar notificaciones manuales',
+                ),
+              ],
             );
           },
         ),
       ),
+    );
+  }
+}
+
+class _AdminHeader extends StatelessWidget {
+  const _AdminHeader({required this.admin});
+
+  final AdminUser admin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundImage:
+                admin.photoUrl.isNotEmpty ? NetworkImage(admin.photoUrl) : null,
+            child: admin.photoUrl.isEmpty ? const Icon(Icons.person) : null,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  admin.name.isNotEmpty ? admin.name : admin.email,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(admin.email, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ComingSoonTile extends StatelessWidget {
+  const _ComingSoonTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return ListTile(
+      leading: Icon(icon, color: theme.colorScheme.outline),
+      title: Text(title, style: TextStyle(color: theme.colorScheme.outline)),
+      subtitle: Text(subtitle, style: TextStyle(color: theme.colorScheme.outline)),
+      trailing: Text(
+        'Próximamente',
+        style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline),
+      ),
+      enabled: false,
     );
   }
 }

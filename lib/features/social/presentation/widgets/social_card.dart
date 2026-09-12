@@ -5,7 +5,7 @@ import '../../domain/social_link.dart';
 
 /// Tarjeta grande para una red social, usada en la pantalla de Redes.
 ///
-/// Ya no maneja un estado "Proximamente" atenuado: la lista que recibe
+/// No maneja un estado "Proximamente" atenuado: la lista que recibe
 /// (`socialLinksProvider`) ya viene filtrada a redes activas y con URL
 /// (`enabled == true` en Firestore) -- las que no cumplan simplemente
 /// no llegan a existir en la lista, no se muestran deshabilitadas.

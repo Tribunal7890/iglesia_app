@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/admin_church_settings_page.dart';
 import '../../features/admin/presentation/admin_login_page.dart';
 import '../../features/admin/presentation/admin_panel_page.dart';
+import '../../features/admin/presentation/admin_social_links_page.dart';
 import '../../features/main/presentation/main_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import 'app_routes.dart';
@@ -35,6 +37,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.adminPanel,
         name: 'adminPanel',
         pageBuilder: (context, state) => _buildPage(state, const AdminPanelPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.adminChurchSettings,
+        name: 'adminChurchSettings',
+        pageBuilder: (context, state) =>
+            _buildPage(state, const AdminChurchSettingsPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.adminSocialLinks,
+        name: 'adminSocialLinks',
+        pageBuilder: (context, state) =>
+            _buildPage(state, const AdminSocialLinksPage()),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

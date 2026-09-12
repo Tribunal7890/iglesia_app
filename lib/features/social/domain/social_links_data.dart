@@ -10,47 +10,47 @@ import 'social_link.dart';
 class SocialLinksData {
   SocialLinksData._();
 
-  static const List<SocialLink> all = [
-    SocialLink(
-      name: 'WhatsApp',
-      url: AppConstants.whatsappUrl,
-      icon: Icons.chat_outlined,
-    ),
-    SocialLink(
-      name: 'YouTube',
-      url: AppConstants.youtubeChannelUrl,
-      icon: Icons.play_circle_outline,
-    ),
-    SocialLink(
-      name: 'Facebook',
-      url: AppConstants.facebookUrl,
-      icon: Icons.facebook,
-    ),
-    SocialLink(
-      name: 'Instagram',
-      url: AppConstants.instagramUrl,
-      icon: Icons.camera_alt_outlined,
-    ),
-    SocialLink(
-      name: 'TikTok',
-      url: AppConstants.tiktokUrl,
-      icon: Icons.music_note_outlined,
-    ),
-    SocialLink(
-      name: 'Telegram',
-      url: AppConstants.telegramUrl,
-      icon: Icons.send_outlined,
-    ),
-    SocialLink(
-      name: 'Pagina web',
-      url: AppConstants.websiteUrl,
-      icon: Icons.language_outlined,
-    ),
-  ];
+  // static const List<SocialLink> all = [
+  //   SocialLink(
+  //     name: 'WhatsApp',
+  //     url: AppConstants.whatsappUrl,
+  //     icon: Icons.chat_outlined,
+  //   ),
+  //   SocialLink(
+  //     name: 'YouTube',
+  //     url: AppConstants.youtubeChannelUrl,
+  //     icon: Icons.play_circle_outline,
+  //   ),
+  //   SocialLink(
+  //     name: 'Facebook',
+  //     url: AppConstants.facebookUrl,
+  //     icon: Icons.facebook,
+  //   ),
+  //   SocialLink(
+  //     name: 'Instagram',
+  //     url: AppConstants.instagramUrl,
+  //     icon: Icons.camera_alt_outlined,
+  //   ),
+  //   SocialLink(
+  //     name: 'TikTok',
+  //     url: AppConstants.tiktokUrl,
+  //     icon: Icons.music_note_outlined,
+  //   ),
+  //   SocialLink(
+  //     name: 'Telegram',
+  //     url: AppConstants.telegramUrl,
+  //     icon: Icons.send_outlined,
+  //   ),
+  //   SocialLink(
+  //     name: 'Pagina web',
+  //     url: AppConstants.websiteUrl,
+  //     icon: Icons.language_outlined,
+  //   ),
+  // ];
 
-  static const List<String> _priorityNames = ['WhatsApp', 'YouTube', 'Facebook'];
+  // static const List<String> _priorityNames = ['WhatsApp', 'YouTube', 'Facebook'];
 
-  /// Las 3 redes que se destacan en el Home (WhatsApp, YouTube, Facebook).
-  static List<SocialLink> get priority =>
-      all.where((link) => _priorityNames.contains(link.name)).toList();
+  // /// Las 3 redes que se destacan en el Home (WhatsApp, YouTube, Facebook).
+  // static List<SocialLink> get priority =>
+  //     all.where((link) => _priorityNames.contains(link.name)).toList();
 }

@@ -852,6 +852,80 @@ lib/features/social/
 **No avanzo a la Etapa 4 (Panel administrativo) hasta que confirmes
 que esta funciona correctamente.**
 
+## Panel administrativo — Etapa 4: Panel administrativo — Iglesia y Redes sociales (ya implementado)
+
+Construye el panel real. **Iglesia** y **Redes sociales** ya son
+funcionales (escriben a Firestore). **YouTube Live** y
+**Notificaciones** quedan marcadas "Próximamente" en el menú — son las
+Etapas 5 a 7 de tu plan, todavía no implementadas.
+
+### Corrección encontrada antes de empezar esta etapa
+
+Al revisar el proyecto para arrancar la Etapa 4, encontré que varios
+archivos de la Etapa 3 (redes sociales dinámicas) habían quedado con
+una versión anterior/inconsistente del código — mostraban las redes no
+configuradas atenuadas con "Próximamente" en vez de ocultarlas por
+completo, que era el comportamiento que ya habíamos acordado e
+implementado. Los corregí todos antes de seguir
+(`social_network_key.dart`, `social_links_repository.dart`,
+`social_links_providers.dart`, `social_screen.dart`,
+`social_priority_row.dart`, `social_card.dart`,
+`social_actions.dart`). Si notás algo raro en el comportamiento de
+redes sociales de tu lado, probablemente sea justo esto — probalo de
+nuevo con este paquete.
+
+### Archivos nuevos
+
+```
+lib/features/admin/presentation/
+├── admin_church_settings_page.dart  # formulario: editar settings/church
+└── admin_social_links_page.dart      # una tarjeta por red: switch + URL + guardar
+```
+
+### Archivos modificados
+
+- `lib/features/church/data/church_settings_repository.dart` — se
+  agregó `saveChurchSettings()`.
+- `lib/features/social/data/social_links_repository.dart` — se agregó
+  `watchAllForAdmin()` (todas las redes, configuradas o no, para el
+  formulario) y `saveNetwork()`.
+- `lib/features/social/application/social_links_providers.dart` — se
+  agregó `adminSocialLinksProvider`.
+- `lib/features/admin/presentation/admin_panel_page.dart` — reescrita:
+  ya no es un placeholder, es el menú real de 4 secciones (Iglesia,
+  Redes sociales funcionales; YouTube Live, Notificaciones marcadas
+  "Próximamente").
+- `lib/core/router/app_routes.dart` / `app_router.dart` — se agregaron
+  `adminChurchSettings` (`/admin/panel/iglesia`) y `adminSocialLinks`
+  (`/admin/panel/redes`).
+
+No hubo que tocar `firestore.rules`: las reglas de escritura para
+`settings/church` y `social/{networkId}` (función `isAdmin()`) ya
+estaban listas desde las Etapas 2 y 3, anticipando esta etapa.
+
+### Cómo probar esta etapa
+
+1. Entrar al panel (Configuración → Administración → login).
+2. **Iglesia**: debería cargar los valores actuales (los que
+   configuraste a mano en la Etapa 2). Cambiar el nombre, guardar, y
+   confirmar que se actualiza en el Home/AppBar/Splash sin recompilar.
+3. Dejar el campo "Nombre de la iglesia" vacío e intentar guardar: debe
+   mostrar "Campo obligatorio" y no guardar (es el único campo
+   requerido).
+4. **Redes sociales**: debería mostrar las 6 tarjetas, con el estado
+   actual de cada una (las que configuraste en la Etapa 3 ya
+   activadas). Activar Instagram con una URL y guardar: debe aparecer
+   en la pestaña pública de Redes sin recompilar.
+5. Desactivar una red y guardar: debe desaparecer de la pestaña pública
+   inmediatamente.
+6. Confirmar que un usuario que **no** es administrador no puede llegar
+   a estas pantallas (ni siquiera con la URL directa, si tu build la
+   expusiera) — las reglas de Firestore deben rechazar cualquier
+   intento de escritura si no está autenticado como admin autorizado.
+
+**No avanzo a la Etapa 5 (YouTube Live manual) hasta que confirmes que
+esta funciona correctamente.**
+
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si
   se necesita revisar mas seguido sin pasarse de cuota.
