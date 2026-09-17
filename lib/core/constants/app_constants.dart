@@ -15,8 +15,7 @@ class AppConstants {
 
   // --- Firestore ---
   static const String liveCollection = 'live';
-  static const String liveDocId =
-      'current'; // documento unico con el estado actual del live
+  static const String liveDocId = 'current'; // documento unico con el estado actual del live
 
   // --- Notificaciones ---
   static const String fcmTopicLive = 'live_notifications';

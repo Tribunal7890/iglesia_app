@@ -11,8 +11,7 @@ import 'package:iglesia_app/core/constants/app_constants.dart';
 /// de respaldo -- ya no hace falta un asset local empaquetado en la app,
 /// el logo se administra desde el panel (Etapa 4).
 class ChurchLogoAvatar extends StatelessWidget {
-  const ChurchLogoAvatar(
-      {super.key, required this.logoUrl, required this.radius});
+  const ChurchLogoAvatar({super.key, required this.logoUrl, required this.radius});
 
   final String logoUrl;
   final double radius;

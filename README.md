@@ -992,6 +992,372 @@ firebase deploy --only firestore:rules
 **No avanzo a la Etapa 6 (notificación automática del Live) hasta que
 confirmes que esta funciona correctamente.**
 
+## Panel administrativo — Etapa 6: Notificación automática del Live (ya implementado)
+
+Conecta el envío real de la notificación, con protección contra
+duplicados, cubriendo **ambos** caminos que pueden activar un Live
+(la Cloud Function automática de YouTube Data API, y el panel
+administrativo manual de la Etapa 5) desde un solo lugar.
+
+### Cómo evita duplicados (tu punto 13)
+
+Se agregó el campo `notifiedVideoId` a `live/current`: guarda el
+último `videoId` que ya generó una notificación. El nuevo trigger
+(`onLiveDocWritten`, se dispara con cualquier escritura al documento)
+solo envía si:
+```
+isLive == true
+AND notifyUsers == true
+AND videoId != "" 
+AND videoId != notifiedVideoId
+```
+Después de enviar, actualiza `notifiedVideoId = videoId`. Así, si el
+admin cambia solo el título, o la Cloud Function actualiza `updatedAt`
+cada 15 minutos, **no** se reenvía la notificación — solo cuando el
+`videoId` cambia de verdad respecto al último notificado.
+
+### Unificación importante
+
+Antes, el envío de FCM vivía *dentro* de `syncLiveStatus` (la función
+programada), sin considerar al panel administrativo. Como ahora los dos
+caminos escriben al mismo documento, moví el envío a un trigger de
+Firestore separado que reacciona a **cualquier** escritura,
+sin importar quién la hizo. `syncLiveStatus` ahora solo marca
+`notifyUsers: true` cuando detecta un Live genuinamente nuevo, y deja
+que el trigger decida si corresponde enviar.
+
+### Archivos nuevos
+
+```
+functions/src/liveNotify.ts   # el trigger + la logica de deduplicacion
+```
+
+### Archivos modificados
+
+- `functions/src/liveSync.ts` — ya no envía FCM directamente; marca
+  `notifyUsers: true` cuando detecta un Live nuevo.
+- `functions/src/index.ts` — se agregó el export `onLiveDocWritten`
+  (`onDocumentWritten` sobre `live/current`).
+- `lib/features/notifications/fcm_service.dart` — al tocar una
+  notificación, ahora lee `data.type` (`"live"` o `"general"`, ver tu
+  punto 16) antes de navegar. Hoy ambos casos llevan a Home (porque el
+  Live vive ahí), pero la estructura ya queda lista para cuando existan
+  pantallas distintas por tipo — no vas a tener que reescribir este
+  método en la Etapa 7.
+
+### Desplegar
+
+```bash
+cd functions
+npm install
+cd ..
+firebase deploy --only functions
+```
+(`onLiveDocWritten` es una función nueva — no hace falta redeploy de
+`firestore:rules` esta vez.)
+
+### Cómo probar esta etapa
+
+1. Panel → YouTube Live: poner un Video ID, activar "Activar Live" y
+   "Notificar usuarios", guardar. Debería llegar la notificación push
+   (probá los 3 estados de la app: abierta, en segundo plano, cerrada).
+2. Sin cambiar el Video ID, editar solo el título y guardar de nuevo:
+   **no** debería llegar una segunda notificación.
+3. Cambiar el Video ID a otro distinto (simulando un Live nuevo) y
+   guardar: sí debería llegar una notificación nueva.
+4. Revisar `firebase functions:log` y confirmar que `onLiveDocWritten`
+   corrió en cada caso, y que se saltó el envío cuando correspondía
+   (verás el log de `checkYoutubeLive` corriendo cada 15 min también,
+   sin interferir).
+
+**No avanzo a la Etapa 7 (notificaciones manuales independientes)
+hasta que confirmes que esta funciona correctamente.**
+
+## Panel administrativo — Etapa 7: Notificaciones manuales (ya implementado)
+
+Cierra el bloque de notificaciones: el admin puede mandar un aviso a
+todos los usuarios en cualquier momento, sin que dependa del Live para
+nada (funciona aunque no exista, esté desactivado, o ya terminó).
+
+### Por qué una Cloud Function callable (y no una escritura a Firestore)
+
+Enviar FCM requiere el Admin SDK, que nunca debe vivir en Flutter. A
+diferencia de Iglesia/Redes/Live (donde el cliente escribe a Firestore
+y las *reglas* deciden si puede), acá no hay ninguna escritura a
+Firestore que proteger — es una acción (enviar), no un dato. Por eso
+usé una **Cloud Function callable** (`sendManualNotification`), que
+verifica DOS cosas del lado del servidor antes de enviar nada:
+1. Que haya alguien autenticado.
+2. Que ese uid esté en `admins/{uid}` con `active == true` — la misma
+   verificación que hace la app, pero repetida en el servidor, porque
+   un usuario malicioso podría intentar invocar la función directamente
+   sin pasar por la UI (las reglas de Firestore no protegen esto, al no
+   ser una escritura a Firestore).
+
+### Decisión sobre el topic
+
+Tu spec mencionaba `all_users` como topic de ejemplo. Reutilicé el
+topic que ya existe (`live_notifications`, al que todo usuario ya
+queda suscrito automáticamente al abrir la app por primera vez) en vez
+de crear uno nuevo — evita una segunda suscripción del lado de Flutter
+para lograr exactamente lo mismo ("todos los usuarios de la app"). Lo
+que diferencia una notificación de Live de una general es el campo
+`type` en el payload (`"live"` vs `"general"`), no el topic.
+
+### Dependencia nueva
+
+```yaml
+cloud_functions: ^4.7.2
+```
+Misma generación de FlutterFire que el resto (`firebase_core ^4.8.0`).
+
+### Archivos nuevos
+
+```
+functions/src/sendNotification.ts                       # la Cloud Function callable
+lib/features/admin/application/notification_service.dart   # invoca la funcion desde Flutter
+lib/features/admin/application/notification_providers.dart # providers de Riverpod
+lib/features/admin/presentation/admin_notification_page.dart # AdminNotificationPage
+```
+
+### Archivos modificados
+
+- `functions/src/index.ts` — se agregó el export de `sendManualNotification`.
+- `lib/features/admin/presentation/admin_panel_page.dart` — "Notificaciones"
+  pasó de "Próximamente" a una sección real; se quitó `_ComingSoonTile`
+  (ya no queda ninguna sección pendiente en el panel).
+- `lib/core/router/app_routes.dart` / `app_router.dart` — se agregó
+  `adminNotifications` (`/admin/panel/notificaciones`).
+- `pubspec.yaml` — se agregó `cloud_functions`.
+
+### Desplegar
+
+```bash
+cd functions
+npm install
+cd ..
+flutter pub get
+firebase deploy --only functions
+```
+
+### Cómo probar esta etapa
+
+1. Panel → Notificaciones → completar título y mensaje → "Enviar
+   notificación" → debe pedir confirmación ("¿Deseas enviar esta
+   notificación a todos los usuarios?").
+2. Confirmar: debe mostrar "Notificación enviada correctamente." y
+   llegar el push a los dispositivos (probá los 3 estados: abierta, en
+   segundo plano, cerrada).
+3. Título o mensaje vacío: debe mostrar "Campo obligatorio" y no dejar
+   enviar.
+4. Confirmar que esto funciona **incluso con el Live desactivado o sin
+   configurar** — no depende de `live/current` para nada.
+5. Como prueba de seguridad: si tenés forma de probarlo, confirmar que
+   un usuario autenticado que **no** es admin recibe un error de
+   "permission-denied" al intentar invocar la función (no debería ni
+   siquiera poder llegar a esta pantalla desde la UI, pero la
+   protección real está en el servidor, no en que la UI la oculte).
+
+**Con esto se completan las Etapas 1 a 7 de tu plan.** Quedan las
+Etapas 8 (Cloud Functions + seguridad — en gran parte ya cubierta a lo
+largo del camino, pero vale una revisión final dedicada), 9 (pruebas
+completas) y 10 (release + AAB + Google Play). Avisame cómo seguimos.
+
+## Diagnóstico: las Cloud Functions nunca se desplegaron (plan Blaze requerido)
+
+**Causa raíz de todos los problemas de notificaciones**: Firebase
+Functions 2ª generación (lo que usa este proyecto) despliega por
+debajo usando Cloud Run + Cloud Build + Artifact Registry, que no
+existen en el plan Spark (gratuito) — sin importar cuán simple sea la
+función. `firebase deploy --only functions` falla en el primer paso
+del proceso, así que **ninguna de las 3 funciones se desplegó nunca**:
+`checkYoutubeLive`, `onLiveDocWritten`, `sendManualNotification` viven
+únicamente en `functions/src/`, nunca corrieron en Firebase real.
+
+Confirmarlo: `firebase functions:list` (o Firebase Console → Functions)
+debería mostrar la lista vacía.
+
+Esto explica exactamente:
+- Por qué no llegan notificaciones automáticas del Live (`onLiveDocWritten` nunca corrió).
+- Por qué el mensaje personalizado devuelve `NOT FOUND`: es el código
+  de error exacto que da Cloud Functions cuando la ruta HTTP de la
+  función invocada **no existe en el servidor** — no es un problema de
+  nombre, región ni autenticación.
+
+**Verificado, no es un problema de seguridad**: revisé todo `lib/` con
+búsqueda de texto — la app Flutter no contiene ninguna Server Key,
+credencial de Admin SDK ni secreto. `fcm_service.dart` solo recibe;
+`notification_service.dart` solo invoca la Cloud Function callable
+(patrón correcto). El problema es 100% que el backend nunca se
+desplegó, no una fuga de credenciales.
+
+### Tabla de dependencias
+
+| Funcionalidad | ¿Necesita Cloud Functions? | Estado real |
+|---|---|---|
+| Ver info pública / login admin / editar iglesia-redes-Live | No | ✅ Funciona |
+| Detectar un Live nuevo en YouTube | No obligatoriamente (posible con API key restringida desde Flutter) | ❌ Nunca corrió |
+| **Enviar** la notificación push (automática o manual) | **Sí, siempre** — requiere Admin SDK, que nunca debe vivir en el cliente | ❌ Nunca corrió — origen del `NOT FOUND` |
+| Recibir notificaciones en la app | No | ✅ Código listo, pero nada le llega |
+
+### Opciones mientras no tengas Blaze
+
+1. **Envío manual desde Firebase Console** (hoy, $0, sin código):
+   Firebase Console → Cloud Messaging → "Redactar notificación" →
+   enviar al topic `live_notifications`. Es la única opción que
+   funciona ahora mismo tal cual está el proyecto — cubre avisos del
+   Live y mensajes generales, pero desde el navegador, no desde la app.
+2. **Activar Blaze** (recomendado para producción): es pago-por-uso
+   **sin costo de suscripción** — para el tráfico de una app de
+   iglesia, el uso real casi con certeza queda dentro de la capa
+   gratuita mensual (costo esperado: $0.00/mes). Google pide una
+   tarjeta como prevención de fraude, no como garantía de cobro; una
+   tarjeta virtual/prepaga sirve igual. Todo el código en `functions/`
+   ya está listo — activar Blaze y correr `firebase deploy --only
+   functions` alcanza, sin cambiar nada de código.
+3. **Servidor gratuito fuera de Firebase** (sin Blaze, sin tarjeta):
+   por ejemplo, un GitHub Action programado con el Admin SDK. Evita
+   Blaze por completo, pero suma una plataforma nueva que mantener. No
+   implementado — avisame si querés que lo arme.
+
+### Cambio aplicado mientras tanto
+
+- `admin_notification_page.dart`: ahora explica claramente cuando el
+  error es "función no desplegada" (código `not-found`/`unavailable`)
+  en vez de mostrar el error crudo, y tiene un aviso visible antes de
+  escribir el mensaje.
+- `admin_live_settings_page.dart`: el subtítulo de "Notificar usuarios"
+  ahora dice la verdad (depende de Blaze), no que "se activa en la
+  próxima etapa".
+
+### Cómo probar (una vez que elijas una opción)
+
+1. FCM token/permiso: al abrir la app por primera vez, debe pedir
+   permiso de notificaciones (Android 13+).
+2. Con la opción elegida activa, enviar una notificación de prueba y
+   confirmar recepción con la app abierta, en segundo plano, y cerrada.
+3. Tocar la notificación: debe abrir la app en Home.
+4. Con un usuario NO administrador: confirmar que no puede llegar a
+   `AdminNotificationPage` (ya protegido por `AdminGuard`, Etapa 8) ni,
+   si de algún modo invocara la función directamente, que reciba
+   `permission-denied` (verificado del lado del servidor en
+   `sendNotification.ts`, independiente de la UI).
+
+### Para producción / Google Play
+
+La opción 1 (Console manual) **no es aceptable para producción** — no
+escala, depende de que alguien esté frente a una computadora cada vez.
+Para publicar en Google Play con notificaciones funcionando de verdad,
+la opción 2 (Blaze) es la recomendada: es la arquitectura que ya
+construimos en las Etapas 6-7, correctamente diseñada y seguirá
+funcionando sin cambios de código en cuanto el plan lo permita.
+
+Como buena parte de la seguridad ya se fue construyendo incrementalmente
+en las Etapas 1-7, esta etapa fue principalmente una **auditoría de
+punta a punta**, no una reescritura. Encontré y cerré 1 gap real, y
+agregué 1 cosa que faltaba por completo (el `.gitignore` del proyecto).
+
+### Gap encontrado y cerrado: pantallas del panel sin guarda propia
+
+**El problema**: `AdminPanelPage` (el menú) verificaba autorización
+antes de mostrarse, pero las 5 pantallas a las que navega (Iglesia,
+Redes, Live, Notificaciones) no lo hacían por su cuenta — confiaban en
+que solo se llegaba a ellas navegando desde el menú. Si alguien
+llegaba directo a la ruta (por ejemplo, `/admin/panel/iglesia` via
+deep link o navegación programática), iba a **ver el formulario**
+igual, aunque no pudiera guardar nada de verdad — eso ya lo bloqueaban
+las reglas de Firestore y la Cloud Function, del lado del servidor.
+
+No era una fuga de datos (nada se podía escribir sin ser admin de
+verdad), pero tampoco es el estándar "profesional" que pediste.
+
+**La solución**: `lib/features/admin/presentation/widgets/admin_guard.dart`
+(`AdminGuard`) — un solo widget reutilizable que verifica
+`adminAuthStateProvider` y redirige al login si no corresponde. Se
+envuelve **una sola vez, en `app_router.dart`**, alrededor de las 5
+rutas del panel — así ninguna pantalla nueva que se agregue al panel
+en el futuro puede olvidarse de este chequeo (queda en el router, no
+en cada pantalla). `AdminPanelPage` se simplificó para ya no tener su
+propia copia de esta lógica.
+
+### Faltaba por completo: `.gitignore` del proyecto Flutter
+
+Como este proyecto se armó archivo por archivo (nunca se corrió
+`flutter create`), nunca tuvo el `.gitignore` que ese comando genera
+automáticamente. Lo agregué en la raíz, con el contenido estándar de
+Flutter más 2 cosas específicas de seguridad para este proyecto:
+- `android/key.properties`, `**/*.keystore`, `**/*.jks` — nunca se
+  comitea la firma de release (relevante para la Etapa 10).
+- `.env` / `.env.*` (excepto `.env.example`) — ya existía en
+  `functions/.gitignore`, ahora también cubierto a nivel raíz.
+
+### Aclaración importante: qué SÍ es seguro comitear
+
+Por las dudas quede claro (tu punto 33 pedía revisar esto
+explícitamente): `google-services.json` y `firebase_options.dart`
+**no son secretos** — son configuración pública del cliente, pensada
+para empaquetarse dentro de la app (cualquiera que descompile el APK
+los puede ver). Lo que protege tu proyecto no es ocultar esos
+archivos, son las **reglas de Firestore** y la verificación
+server-side en las Cloud Functions — que es justo lo que se audita en
+esta etapa. Lo que sí nunca debe comitearse es la clave de firma de
+release (`key.properties`, el `.keystore`) y el secret de la YouTube
+Data API (que ya vive en Secret Manager, no en el repo).
+
+### Checklist de seguridad (resultado de la auditoría)
+
+- [x] Ninguna regla de Firestore usa `allow read, write: if true`.
+- [x] Toda escritura administrativa verifica `request.auth != null` +
+      `admins/{uid}.active == true` (función `isAdmin()`, reutilizada
+      en `live`, `settings/church` y `social` — no repetida a mano en
+      cada una).
+- [x] `admins/{uid}`: lectura restringida a leer el propio uid
+      únicamente (no se puede enumerar ni leer el de otro admin);
+      escritura completamente cerrada desde el cliente.
+- [x] Un administrador no puede auto-elevarse ni agregar otros admins
+      desde la app — la única forma de agregar un admin es a mano en
+      Firebase Console (acceso directo al proyecto, fuera de la
+      superficie de ataque de la app). No se implementó ninguna función
+      para "agregar admin" porque no se pidió y hubiera sido superficie
+      de ataque innecesaria (tu punto 4: "no implementar
+      funcionalidades innecesarias todavía").
+    - [x] `sendManualNotification` (la única Cloud Function *callable*,
+          las demás son trigger/schedule y no se invocan directo)
+      verifica auth + admin **del lado del servidor**, independiente
+      de que la UI la oculte.
+- [x] Sin credenciales hardcodeadas en ningún lugar de `lib/` ni de
+      `functions/src/` (confirmado por búsqueda en todo el código).
+      El único secret real (`YOUTUBE_API_KEY`) vive en Secret Manager.
+- [x] Ahora también: ninguna pantalla del panel se muestra sin
+      verificar autorización primero (el gap que se cerró arriba).
+
+### Nada que desplegar todavía
+
+Los cambios de esta etapa son solo Flutter (`AdminGuard`,
+`.gitignore`) — no hay reglas ni funciones nuevas que desplegar. Basta
+con:
+```bash
+flutter clean && flutter pub get && flutter run
+```
+
+### Cómo probar esta etapa
+
+1. Cerrar sesión del panel, e intentar navegar directo a alguna de las
+   5 rutas (`/admin`, `/admin/panel`, `/admin/panel/iglesia`, etc., si
+   tenés forma de forzar la navegación, por ejemplo con
+   `flutter_deeplinking` de prueba o simplemente llamando
+   `context.go(...)` desde un botón temporal): debe redirigir al login
+   en vez de mostrar el formulario.
+2. Con sesión de admin activa, confirmar que las 5 pantallas siguen
+   funcionando exactamente igual que antes (el `AdminGuard` no debería
+   cambiar nada de la experiencia normal).
+3. Confirmar que `.gitignore` está en la raíz del repo antes de tu
+   primer commit/push (si todavía no habías subido esto a un repositorio
+   Git, ahora es el momento).
+
+**No avanzo a la Etapa 9 (pruebas completas) hasta que confirmes esta
+etapa.**
+
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si
   se necesita revisar mas seguido sin pasarse de cuota.

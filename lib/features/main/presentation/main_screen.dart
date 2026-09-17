@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
@@ -104,6 +105,20 @@ class _MainScreenWithLivePlayerState extends State<_MainScreenWithLivePlayer> {
   @override
   Widget build(BuildContext context) {
     return YoutubePlayerBuilder(
+      // `onExitFullScreen` es el callback que expone el propio paquete
+      // para este momento exacto, y se dispara sin importar COMO se
+      // sale de pantalla completa (boton del reproductor, gesto de
+      // back, o boton fisico de back) -- a diferencia de escuchar
+      // `controller.value.isFullScreen` a mano (lo que se probo antes
+      // y no cubria la salida por back del sistema, porque ese camino
+      // no siempre actualiza ese valor).
+      onExitFullScreen: () {
+        SystemChrome.setEnabledSystemUIMode(
+          SystemUiMode.manual,
+          overlays: SystemUiOverlay.values,
+        );
+        SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      },
       player: YoutubePlayer(
         controller: _controller,
         aspectRatio: 16 / 9,

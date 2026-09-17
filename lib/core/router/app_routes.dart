@@ -19,4 +19,5 @@ class AppRoutes {
   static const String adminChurchSettings = '/admin/panel/iglesia';
   static const String adminSocialLinks = '/admin/panel/redes';
   static const String adminLiveSettings = '/admin/panel/live';
+  static const String adminNotifications = '/admin/panel/notificaciones';
 }

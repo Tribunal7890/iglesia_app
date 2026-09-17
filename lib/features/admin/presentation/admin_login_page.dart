@@ -20,13 +20,13 @@ class AdminLoginPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(adminAuthStateProvider);
 
-    // Reacciona a cambios de estado (login exitoso -> panel;
-    // no autorizado -> avisar y cerrar sesion) sin bloquear el build.
+    // Reacciona cuando la cuenta NO esta autorizada (avisa y cierra
+    // sesion). El caso AdminAuthorized se maneja directamente en el
+    // build de abajo, no aca -- ver el comentario en el data: branch
+    // sobre por que ref.listen no alcanza para ese caso.
     ref.listen(adminAuthStateProvider, (previous, next) {
       next.whenData((state) async {
-        if (state is AdminAuthorized) {
-          context.go(AppRoutes.adminPanel);
-        } else if (state is AdminUnauthorized) {
+        if (state is AdminUnauthorized) {
           await ref.read(authServiceProvider).signOut();
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -75,10 +75,23 @@ class AdminLoginPage extends ConsumerWidget {
                 authState.when(
                   loading: () => const CircularProgressIndicator(),
                   error: (error, _) => _ErrorRetry(message: error.toString()),
-                  data: (state) => switch (state) {
-                    AdminSignedOut() => const _GoogleSignInButton(),
-                    AdminUnauthorized() => const _GoogleSignInButton(),
-                    AdminAuthorized() => const CircularProgressIndicator(),
+                  data: (state) {
+                    // `ref.listen` (arriba) solo dispara ante CAMBIOS de
+                    // estado -- si ya estabas autorizado desde ANTES de
+                    // entrar a esta pantalla (volviendo a "Administración"
+                    // con la sesion todavia activa), no hay ningun cambio
+                    // que detectar y el listener nunca se ejecuta. Por
+                    // eso este caso se maneja aca directamente, en el
+                    // propio build, en vez de depender solo del listener.
+                    if (state is AdminAuthorized) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (context.mounted) {
+                          context.pushReplacement(AppRoutes.adminPanel);
+                        }
+                      });
+                      return const CircularProgressIndicator();
+                    }
+                    return const _GoogleSignInButton();
                   },
                 ),
               ],

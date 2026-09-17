@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../features/admin/presentation/admin_church_settings_page.dart';
 import '../../features/admin/presentation/admin_live_settings_page.dart';
 import '../../features/admin/presentation/admin_login_page.dart';
+import '../../features/admin/presentation/admin_notification_page.dart';
 import '../../features/admin/presentation/admin_panel_page.dart';
 import '../../features/admin/presentation/admin_social_links_page.dart';
+import '../../features/admin/presentation/widgets/admin_guard.dart';
 import '../../features/main/presentation/main_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import 'app_routes.dart';
@@ -34,28 +36,46 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'adminLogin',
         pageBuilder: (context, state) => _buildPage(state, const AdminLoginPage()),
       ),
+      // Las 5 rutas del panel administrativo van envueltas en
+      // AdminGuard: ninguna se muestra sin verificar autorizacion
+      // primero, sin importar como se llegue a la ruta (ver Etapa 8).
       GoRoute(
         path: AppRoutes.adminPanel,
         name: 'adminPanel',
-        pageBuilder: (context, state) => _buildPage(state, const AdminPanelPage()),
+        pageBuilder: (context, state) =>
+            _buildPage(state, const AdminGuard(child: AdminPanelPage())),
       ),
       GoRoute(
         path: AppRoutes.adminChurchSettings,
         name: 'adminChurchSettings',
-        pageBuilder: (context, state) =>
-            _buildPage(state, const AdminChurchSettingsPage()),
+        pageBuilder: (context, state) => _buildPage(
+          state,
+          const AdminGuard(child: AdminChurchSettingsPage()),
+        ),
       ),
       GoRoute(
         path: AppRoutes.adminSocialLinks,
         name: 'adminSocialLinks',
-        pageBuilder: (context, state) =>
-            _buildPage(state, const AdminSocialLinksPage()),
+        pageBuilder: (context, state) => _buildPage(
+          state,
+          const AdminGuard(child: AdminSocialLinksPage()),
+        ),
       ),
       GoRoute(
         path: AppRoutes.adminLiveSettings,
         name: 'adminLiveSettings',
-        pageBuilder: (context, state) =>
-            _buildPage(state, const AdminLiveSettingsPage()),
+        pageBuilder: (context, state) => _buildPage(
+          state,
+          const AdminGuard(child: AdminLiveSettingsPage()),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.adminNotifications,
+        name: 'adminNotifications',
+        pageBuilder: (context, state) => _buildPage(
+          state,
+          const AdminGuard(child: AdminNotificationPage()),
+        ),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

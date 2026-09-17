@@ -7,30 +7,24 @@ import '../application/auth_providers.dart';
 import '../domain/admin_auth_state.dart';
 import '../domain/admin_user.dart';
 
-/// Pantalla `AdminPanelPage`: menú de secciones del panel administrativo.
+/// Pantalla `AdminPanelPage`: menú de secciones del panel administrativo
+/// (Iglesia, Redes sociales, YouTube Live y Notificaciones -- las 4 ya
+/// son funcionales, Etapas 4-7).
 ///
-/// Iglesia, Redes sociales y YouTube Live ya son funcionales (Etapas
-/// 4-5). Notificaciones queda "Próximamente" -- son las Etapas 6-7 de
-/// tu plan, todavía no implementadas.
-///
-/// También sirve como guarda de seguridad: si alguien llega a esta
-/// ruta sin estar autorizado (por ejemplo, reabre la app con una sesión
-/// vieja que dejó de ser admin), se lo redirige solo de vuelta al
-/// login.
+/// Ya no verifica autorización por su cuenta: `AdminGuard` (envuelto en
+/// `app_router.dart` alrededor de esta y de las otras 4 pantallas del
+/// panel) lo hace de forma centralizada, para no repetir esa lógica en
+/// cada pantalla (ver Etapa 8, seguridad).
 class AdminPanelPage extends ConsumerWidget {
   const AdminPanelPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(adminAuthStateProvider);
-
-    ref.listen(adminAuthStateProvider, (previous, next) {
-      next.whenData((state) {
-        if (state is! AdminAuthorized) {
-          context.go(AppRoutes.adminLogin);
-        }
-      });
-    });
+    // AdminGuard ya garantizo que solo llegamos aca con el estado
+    // AdminAuthorized -- este watch es solo para tomar los datos del
+    // admin (nombre/foto) para el encabezado, no para verificar acceso.
+    final state = ref.watch(adminAuthStateProvider).valueOrNull;
+    final admin = state is AdminAuthorized ? state.admin : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -44,51 +38,43 @@ class AdminPanelPage extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: authState.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Error: $error')),
-          data: (state) {
-            if (state is! AdminAuthorized) {
-              // El listener de arriba ya esta redirigiendo; esto es
-              // solo para no mostrar nada raro en el frame intermedio.
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            return ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [
-                _AdminHeader(admin: state.admin),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.church_outlined),
-                  title: const Text('Iglesia'),
-                  subtitle: const Text('Nombre, descripción, logo, contacto'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(AppRoutes.adminChurchSettings),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.share_outlined),
-                  title: const Text('Redes sociales'),
-                  subtitle: const Text('Activar/desactivar y editar URLs'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(AppRoutes.adminSocialLinks),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.live_tv_outlined),
-                  title: const Text('YouTube Live'),
-                  subtitle: const Text('Configurar y activar transmisiones'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(AppRoutes.adminLiveSettings),
-                ),
-                const _ComingSoonTile(
-                  icon: Icons.notifications_outlined,
-                  title: 'Notificaciones',
-                  subtitle: 'Enviar notificaciones manuales',
-                ),
-              ],
-            );
-          },
-        ),
+        child: admin == null
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  _AdminHeader(admin: admin),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.church_outlined),
+                    title: const Text('Iglesia'),
+                    subtitle: const Text('Nombre, descripción, logo, contacto'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.adminChurchSettings),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.share_outlined),
+                    title: const Text('Redes sociales'),
+                    subtitle: const Text('Activar/desactivar y editar URLs'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.adminSocialLinks),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.live_tv_outlined),
+                    title: const Text('YouTube Live'),
+                    subtitle: const Text('Configurar y activar transmisiones'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.adminLiveSettings),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: const Text('Notificaciones'),
+                    subtitle: const Text('Enviar notificaciones manuales'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.adminNotifications),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -126,34 +112,6 @@ class _AdminHeader extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ComingSoonTile extends StatelessWidget {
-  const _ComingSoonTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ListTile(
-      leading: Icon(icon, color: theme.colorScheme.outline),
-      title: Text(title, style: TextStyle(color: theme.colorScheme.outline)),
-      subtitle: Text(subtitle, style: TextStyle(color: theme.colorScheme.outline)),
-      trailing: Text(
-        'Próximamente',
-        style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline),
-      ),
-      enabled: false,
     );
   }
 }

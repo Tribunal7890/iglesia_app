@@ -35,11 +35,11 @@ class FcmService {
     await messaging.subscribeToTopic(AppConstants.fcmTopicLive);
 
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => _goToHome());
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationTap);
 
     final initialMessage = await messaging.getInitialMessage();
     if (initialMessage != null) {
-      _goToHome();
+      _handleNotificationTap(initialMessage);
     }
   }
 
@@ -51,6 +51,23 @@ class FcmService {
     // La pantalla de inicio ya reacciona sola al cambio en Firestore.
     // Si mas adelante se quiere un aviso visual (SnackBar, banner) con
     // la app abierta, este es el lugar para agregarlo.
+  }
+
+  /// Decide a donde navegar segun el `type` de la notificacion
+  /// (`data.type`, ver `liveNotify.ts` del lado de Cloud Functions).
+  /// Hoy "live" y "general" (Etapa 7, notificaciones manuales) llevan
+  /// al mismo lugar porque el Live vive embebido en el Home -- el
+  /// switch queda preparado para el dia que haya pantallas distintas
+  /// por tipo, sin tener que reescribir este metodo.
+  void _handleNotificationTap(RemoteMessage message) {
+    final type = message.data['type'] as String?;
+
+    switch (type) {
+      case 'live':
+      case 'general':
+      default:
+        _goToHome();
+    }
   }
 
   void _goToHome() {

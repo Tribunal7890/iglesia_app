@@ -28,8 +28,27 @@ final authStateChangesProvider = StreamProvider<User?>((ref) {
 /// Estado ya interpretado: sin sesion / autenticado pero no autorizado /
 /// autorizado. Se recalcula automaticamente cada vez que cambia
 /// `authStateChangesProvider` (login, logout).
+///
+/// IMPORTANTE: no usa `await ref.watch(authStateChangesProvider.future)`
+/// directamente. Ese patron espera el PROXIMO evento del stream, no el
+/// valor ya en cache -- como `authStateChanges()` de Firebase solo
+/// emite cuando la sesion cambia de verdad (no cada vez que se vuelve
+/// a entrar a Administracion), la segunda entrada quedaba esperando un
+/// evento que nunca llegaba (login infinito hasta reiniciar la app).
+/// Por eso primero se revisa si ya hay un valor en cache
+/// (`authAsync.hasValue`) y se usa directamente; solo se espera el
+/// primer evento real en el arranque en frio, cuando todavia no hay
+/// ningun valor.
 final adminAuthStateProvider = FutureProvider<AdminAuthState>((ref) async {
-  final user = await ref.watch(authStateChangesProvider.future);
+  final authAsync = ref.watch(authStateChangesProvider);
+
+  if (authAsync.hasError) {
+    throw authAsync.error!;
+  }
+
+  final user = authAsync.hasValue
+      ? authAsync.value
+      : await ref.watch(authStateChangesProvider.future);
 
   if (user == null) return const AdminSignedOut();
 

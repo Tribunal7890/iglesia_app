@@ -235,7 +235,7 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Notificar usuarios al guardar'),
                   subtitle: const Text(
-                    'El envío real de la notificación se activa en la próxima etapa.',
+                    'El envío real depende de que las Cloud Functions estén desplegadas (plan Blaze) — ver README.',
                   ),
                   value: _notifyUsers,
                   onChanged: (value) => setState(() => _notifyUsers = value),

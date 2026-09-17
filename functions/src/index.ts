@@ -1,7 +1,12 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { defineSecret, defineString } from "firebase-functions/params";
 import * as admin from "firebase-admin";
 import { syncLiveStatus } from "./liveSync";
+import { handleLiveDocWrite } from "./liveNotify";
+import { LIVE_COLLECTION, LIVE_DOC_ID } from "./config";
+
+export { sendManualNotification } from "./sendNotification";
 
 admin.initializeApp();
 
@@ -32,5 +37,20 @@ export const checkYoutubeLive = onSchedule(
   },
   async () => {
     await syncLiveStatus(youtubeApiKey.value(), youtubeChannelId.value());
+  }
+);
+
+/**
+ * Envia la notificacion del Live con proteccion contra duplicados.
+ * Se dispara con CUALQUIER escritura a live/current -- tanto la de
+ * `checkYoutubeLive` (arriba) como la del panel administrativo (Etapa
+ * 5, escritura directa desde la app) -- centralizando en un solo lugar
+ * la decision de notificar. Ver liveNotify.ts para la logica completa.
+ */
+export const onLiveDocWritten = onDocumentWritten(
+  `${LIVE_COLLECTION}/${LIVE_DOC_ID}`,
+  async (event) => {
+    if (!event.data) return;
+    await handleLiveDocWrite(event.data);
   }
 );

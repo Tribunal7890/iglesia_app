@@ -57,7 +57,7 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
               ),
               Text(
                 AppConstants.churchSlogan.toUpperCase(),
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: AppColors.fireGold,

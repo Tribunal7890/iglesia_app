@@ -30,6 +30,12 @@ dependencies:
   firebase_auth: ^6.5.0
   google_sign_in: ^7.2.0
 
+  # --- Notificaciones manuales desde el panel (Etapa 7) ---
+  # Invoca Cloud Functions de forma segura (con el token de Firebase
+  # Auth del admin ya autenticado) -- nunca se envian credenciales ni
+  # se llama a FCM directamente desde Flutter.
+  cloud_functions: ^6.5.0
+
   # --- Reproductor de YouTube ---
   # Usa flutter_inappwebview por debajo (no webview_flutter), evitando el
   # problema de origen/referrer que causaba el error 152-4 con
@@ -40,7 +46,6 @@ dependencies:
   # --- Utilidades ---
   url_launcher: ^6.3.0          # Abrir redes sociales
   cached_network_image: ^3.4.0  # Cargar thumbnails sin pesar la memoria
-  flutter_svg: ^2.0.10+1        # Iconos de redes sociales en SVG (livianos)
 
   cupertino_icons: ^1.0.8
 
