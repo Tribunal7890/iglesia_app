@@ -38,12 +38,15 @@ class AppBottomNavigation extends StatelessWidget {
         indicatorColor: Colors.transparent,
         elevation: 6,
         backgroundColor: Theme.of(context).colorScheme.surface,
+
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>( (states) { if (states.contains(WidgetState.selected)) { return const TextStyle( fontWeight: FontWeight.w700, ); } return const TextStyle( fontWeight: FontWeight.w500, ); }, ),
+        
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
             selectedIcon:
-                Icon(Icons.home, color: Theme.of(context).colorScheme.primary),
-            label: 'Home',
+                Icon(Icons.home, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
+            label: 'Inicio',
           ),
           NavigationDestination(
             icon: const Icon(Icons.share_outlined),

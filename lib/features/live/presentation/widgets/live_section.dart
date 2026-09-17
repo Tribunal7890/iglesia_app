@@ -141,15 +141,15 @@ class _LiveDetails extends StatelessWidget {
               width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: theme.colorScheme.error,
+                color: theme.colorScheme.secondary,
                 shape: BoxShape.circle,
               ),
             ),
             const SizedBox(width: 8),
             Text(
-              'EN VIVO',
+              'EN DIRECTO 2',
               style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.error,
+                color: theme.colorScheme.secondary,
                 fontWeight: FontWeight.bold,
               ),
             ),

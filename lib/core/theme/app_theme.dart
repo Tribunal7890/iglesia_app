@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 /// Tema Material 3 de la aplicacion.
 ///
 /// Pensado para rendir bien en dispositivos de gama baja:
@@ -15,7 +14,7 @@ class AppTheme {
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primaryBlue,
+      seedColor: AppColors.cardSurface,
       primary: AppColors.primaryBlue,
       secondary: AppColors.fireGold,
       surface: AppColors.bgSurface,
@@ -25,7 +24,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.bgSurface,
-      fontFamily: 'serif',
+      // fontFamily: 'serif',
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.onSurface,
@@ -56,7 +55,7 @@ class AppTheme {
 
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColorsDark.primaryBlue,
+      seedColor: AppColorsDark.cardSurface,
       primary: AppColorsDark.primaryBlue,
       secondary: AppColorsDark.fireGold,
       surface: AppColorsDark.bgSurface,
@@ -86,6 +85,8 @@ class AppColors {
   static const Color textMuted = Color(0xFF64748B); // Gris secundario
   static const Color borderLight = Color(0xFFE2E8F0);
   static const Color greenWhatsApp = Color(0xFF25D366);
+  static const Color liveYoutube = Color(0xFFE11D48); // Rojo vivo para tag EN VIVO
+  static const Color liveFacebook = Color(0xFF1877F2); // Azul Facebook
   static const Color shadow = Color(0xFFEDE7DC);
 }
 

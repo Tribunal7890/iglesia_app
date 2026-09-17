@@ -12,6 +12,8 @@ class AppConstants {
   static const String churchName = 'Nombre de la Iglesia';
   static const String churchSlogan = 'Iglesia Cristiana';
   static const String welcomeMessage = 'Bienvenidos a nuestra iglesia';
+  static const String loadingMessage = '¡Bienvenido!';
+  static const String welcomeMessageSplash = '"Estamos muy contentos\nde que estés aquí"';
 
   // --- Firestore ---
   static const String liveCollection = 'live';

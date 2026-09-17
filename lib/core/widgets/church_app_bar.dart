@@ -40,12 +40,36 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       title: Row(
         children: [
-          ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.colorScheme.surface,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.fireGold.withOpacity(0.30),
+                  blurRadius: 1,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
+          ),
           const SizedBox(width: 12),
-          const SizedBox(width: 12),
+          // const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                AppConstants.churchSlogan.toUpperCase(),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.secondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
+              ),
               Text(
                 name,
                 style: TextStyle(
@@ -55,24 +79,8 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   letterSpacing: 0.5,
                 ),
               ),
-              Text(
-                AppConstants.churchSlogan.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.fireGold,
-                  letterSpacing: 1.2,
-                ),
-              ),
             ],
           ),
-          // Flexible(
-          //   child: Text(
-          //     name,
-          //     overflow: TextOverflow.ellipsis,
-          //     style: theme.textTheme.titleMedium,
-          //   ),
-          // ),
         ],
       ),
       actions: actions,
