@@ -52,6 +52,14 @@ dependencies:
   # --- Preferencias locales (modo oscuro) ---
   shared_preferences: ^2.3.2
 
+  # --- Canal de notificacion de alta prioridad en Android ---
+  # No se usa para MOSTRAR notificaciones locales (eso lo sigue
+  # haciendo FCM); solo para CREAR un canal de Android con
+  # importancia alta, para que las notificaciones push aparezcan como
+  # "heads-up" (arriba de la pantalla) igual que WhatsApp/YouTube, en
+  # vez de solo en la barra de estado.
+  flutter_local_notifications: ^20.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

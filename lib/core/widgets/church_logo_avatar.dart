@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:iglesia_app/core/constants/app_constants.dart';
 
 /// Avatar circular con el logo de la iglesia.
 ///
@@ -24,18 +23,10 @@ class ChurchLogoAvatar extends StatelessWidget {
       return CircleAvatar(
         radius: radius,
         backgroundColor: theme.colorScheme.primaryContainer,
-        // child: Icon(
-        //   Icons.church,
-        //   size: radius,
-        //   color: theme.colorScheme.onPrimaryContainer,
-        // ),
-        child: ClipOval(
-          child: Image.asset(
-            AppConstants.logoUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) =>
-                Icon(Icons.church, color: theme.colorScheme.onPrimaryContainer),
-          ),
+        child: Icon(
+          Icons.church,
+          size: radius,
+          color: theme.colorScheme.onPrimaryContainer,
         ),
       );
     }

@@ -1,7 +1,7 @@
 import * as admin from "firebase-admin";
 import type { Change } from "firebase-functions/v2/firestore";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
-import { FCM_TOPIC_LIVE } from "./config";
+import { FCM_TOPIC_LIVE, FCM_ANDROID_CHANNEL_ID } from "./config";
 
 /**
  * Se dispara con cada escritura a `live/current` -- tanto la Cloud
@@ -34,6 +34,17 @@ export async function handleLiveDocWrite(
     notification: {
       title: "🔴 Estamos en vivo",
       body: "La Iglesia está transmitiendo en vivo. Únete ahora.",
+    },
+    android: {
+      priority: "high",
+      notification: {
+        // Debe coincidir con el canal creado del lado de Flutter
+        // (AppConstants.fcmAndroidChannelId / FcmService._createAndroidChannel)
+        // para que la notificacion aparezca como "heads-up" (arriba de
+        // la pantalla), no solo en la barra de estado.
+        channelId: FCM_ANDROID_CHANNEL_ID,
+        priority: "high",
+      },
     },
     data: {
       // Distingue este tipo de notificacion del de "notificacion

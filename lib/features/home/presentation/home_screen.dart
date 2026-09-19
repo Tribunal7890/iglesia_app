@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:iglesia_app/core/theme/app_theme.dart';
 
 import '../../social/presentation/widgets/social_priority_row.dart';
 import 'widgets/welcome_section.dart';
@@ -20,9 +19,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 0),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
-
           liveSlot,
 
           const SizedBox(height: 20),
@@ -33,15 +31,6 @@ class HomeScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 24),
-          const Text(
-            'NUESTRAS REDES',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-              letterSpacing: 1.1,
-            ),
-          ),
 
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),

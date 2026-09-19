@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iglesia_app/core/theme/app_theme.dart';
 
 import '../../features/church/application/church_settings_providers.dart';
 import '../constants/app_constants.dart';
@@ -32,54 +31,16 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
     return AppBar(
       titleSpacing: 12,
-      shape: const Border(
-        bottom: BorderSide(
-          color: AppColors.borderLight,
-          width: 1,
-        ),
-      ),
       title: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: theme.colorScheme.surface,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.fireGold.withOpacity(0.30),
-                  blurRadius: 1,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
-          ),
+          ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
           const SizedBox(width: 12),
-          // const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppConstants.churchSlogan.toUpperCase(),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.secondary,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    ),
-              ),
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
+          Flexible(
+            child: Text(
+              name,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
+            ),
           ),
         ],
       ),

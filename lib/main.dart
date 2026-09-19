@@ -14,6 +14,12 @@ import 'features/admin/application/auth_service.dart';
 import 'features/notifications/fcm_service.dart';
 import 'firebase_options.dart';
 
+/// Permite mostrar un SnackBar desde `FcmService` (una notificacion
+/// puede llegar en cualquier pantalla, sin un `BuildContext` propio a
+/// mano) superpuesto sobre lo que sea que se este mostrando en ese
+/// momento. Se ancla directamente en `MaterialApp.router` mas abajo.
+final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -40,7 +46,7 @@ Future<void> main() async {
     ],
   );
 
-  await FcmService(container).initialize();
+  await FcmService(container, rootScaffoldMessengerKey).initialize();
 
   runApp(
     UncontrolledProviderScope(
@@ -79,6 +85,7 @@ class IglesiaApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: router,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
     );
   }
 }

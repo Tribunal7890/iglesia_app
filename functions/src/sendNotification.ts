@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
-import { FCM_TOPIC_LIVE } from "./config";
+import { FCM_TOPIC_LIVE, FCM_ANDROID_CHANNEL_ID } from "./config";
 
 interface SendNotificationData {
   title?: string;
@@ -62,6 +62,16 @@ export const sendManualNotification = onCall<SendNotificationData>(
     await admin.messaging().send({
       topic: FCM_TOPIC_LIVE,
       notification: { title, body: message },
+      android: {
+        priority: "high",
+        notification: {
+          // Mismo canal que el aviso automatico del Live (ver
+          // liveNotify.ts): sin esto, esta notificacion apareceria con
+          // prioridad normal en vez de "heads-up".
+          channelId: FCM_ANDROID_CHANNEL_ID,
+          priority: "high",
+        },
+      },
       data: {
         type: "general",
         route: "/home",

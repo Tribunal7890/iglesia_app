@@ -1358,8 +1358,136 @@ flutter clean && flutter pub get && flutter run
 **No avanzo a la Etapa 9 (pruebas completas) hasta que confirmes esta
 etapa.**
 
+## Notificaciones "heads-up" (arriba de la pantalla) en Android
+
+**Síntoma reportado**: las notificaciones de otras apps (YouTube,
+WhatsApp) aparecen como un banner arriba de la pantalla que se
+desvanece solo; las de `iglesia_app` solo se veían en la barra de
+estado, había que desplegarla a mano para leer el mensaje.
+
+**Causa**: ese comportamiento ("heads-up") depende de la
+**importancia del canal de notificación** en Android — sin un canal de
+importancia alta creado explícitamente, FCM usa un canal por defecto
+con importancia normal, que no dispara el heads-up.
+
+**Solución** (3 partes; las 2 primeras del lado de Flutter/Functions ya
+están hechas, la 3ra requiere un cambio en tu `AndroidManifest.xml`
+local):
+
+1. `flutter_local_notifications` — no para mostrar notificaciones
+   locales (eso lo sigue haciendo FCM), sino únicamente para **crear**
+   el canal de Android con `Importance.high` al iniciar la app.
+   - Corrección en el camino: la versión instalada (20.x) tiene un
+     breaking change — `initialize()` ahora pide el parámetro nombrado
+     `settings:` en vez de posicional. Ya corregido.
+   - Corrección en el camino: `resolvePlatformSpecificImplementation`
+     devuelve `null` en silencio si no se llama `plugin.initialize()`
+     primero — sin eso, el canal nunca se creaba y no había ningún
+     error visible. Ya corregido.
+2. Las Cloud Functions (`liveNotify.ts`, `sendNotification.ts`) envían
+   cada mensaje especificando `android.notification.channelId` con ese
+   mismo canal.
+3. **Pendiente de tu lado**: agregar en
+   `android/app/src/main/AndroidManifest.xml`, dentro de
+   `<application>`:
+   ```xml
+   <meta-data
+       android:name="com.google.firebase.messaging.default_notification_channel_id"
+       android:value="high_importance_channel" />
+   ```
+   Sin esto, el log de Android muestra exactamente:
+   `Missing Default Notification Channel metadata in AndroidManifest.
+   Default value will be used.` — esa advertencia es la confirmación
+   de que falta este paso.
+
+### Archivos modificados
+
+- `pubspec.yaml` — se agregó `flutter_local_notifications`.
+- `lib/core/constants/app_constants.dart` — `fcmAndroidChannelId` y
+  nombre/descripción del canal (deben coincidir exactamente con
+  `functions/src/config.ts` y con el valor del paso 3 de arriba).
+- `lib/features/notifications/fcm_service.dart` — `_createAndroidChannel()`,
+  llamado al inicio de `initialize()`.
+- `functions/src/config.ts` — `FCM_ANDROID_CHANNEL_ID` (mismo valor que
+  del lado de Flutter).
+- `functions/src/liveNotify.ts` y `functions/src/sendNotification.ts` —
+  ambos mensajes ahora especifican `android.notification.channelId` y
+  `android.priority: "high"`.
+
+### Desplegar
+
+```bash
+cd functions && npm install && cd ..
+flutter pub get
+firebase deploy --only functions
+```
+
+### Cómo probar
+
+1. Agregar el `meta-data` del paso 3 en tu `AndroidManifest.xml`.
+2. **Desinstalar la app por completo** del dispositivo (no solo
+   `flutter run` encima de la instalación anterior) y volver a
+   instalar — un canal, una vez creado, no se actualiza solo.
+3. Con el teléfono desbloqueado usando otra app, enviar una
+   notificación de prueba: debería aparecer como un banner arriba de
+   la pantalla, igual que WhatsApp/YouTube.
+4. Confirmar que la advertencia `Missing Default Notification Channel
+   metadata` ya no aparece en el log.
+5. Si enviás la prueba manualmente desde Firebase Console (no desde el
+   panel/Cloud Function), puede que el composer no te deje elegir un
+   canal específico — con el `meta-data` del paso 3 ya puesto, debería
+   funcionar igual, porque ese es justamente el que define el canal
+   *por defecto* para cualquier mensaje que no especifique uno propio.
+
+### Pendiente: ícono de la notificación
+
+Este cambio no toca el ícono que aparece en la notificación (seguía
+siendo el de Flutter por defecto, según reportaste). Ese es un asset
+nativo de Android que hay que generar y colocar en tu carpeta
+`android/` real — necesito que me compartas tu logo (una imagen
+cuadrada, idealmente 1024×1024) para poder darte el archivo y la
+configuración exactos.
+
+Antes, con la app abierta, una notificación no mostraba nada visual
+(solo un log). Ahora `FcmService` muestra un `SnackBar` temporal
+superpuesto sobre la pantalla actual, sin navegar solo ni interrumpir
+lo que el usuario está viendo. Al tocarlo, ejecuta la misma acción que
+tocar la notificación del sistema (hoy, ir a Home).
+
+### Cómo funciona
+
+- `main.dart` define `rootScaffoldMessengerKey`, anclado en
+  `MaterialApp.router` (`scaffoldMessengerKey: ...`). Esto permite
+  mostrar el SnackBar desde `FcmService` sin necesitar el
+  `BuildContext` de una pantalla en particular — una notificación
+  puede llegar estando en cualquier pestaña.
+- `FcmService` ahora recibe ese key en el constructor:
+  `FcmService(container, rootScaffoldMessengerKey)`.
+- `_handleForegroundMessage` arma el `SnackBar` (título en negrita +
+  cuerpo) envuelto en un `InkWell`: tocarlo llama a
+  `_handleNotificationTap`, la misma lógica que ya se usaba para
+  cuando la app está en segundo plano o cerrada.
+
+### Para activarlo
+
+Al descomentar el bloque de Firebase + FCM en `main.dart` (junto con
+todo lo demás, ver "Configurar Firebase"), la línea queda:
+```dart
+await FcmService(container, rootScaffoldMessengerKey).initialize();
+```
+
+### Cómo probar
+
+1. Con la app abierta en cualquier pestaña, enviar una notificación de
+   prueba (desde Firebase Console o el panel administrativo).
+2. Debe aparecer un SnackBar con título y mensaje, sin cambiar de
+   pantalla ni interrumpir lo que se estaba viendo.
+3. Tocarlo debe navegar a Home. Dejarlo sin tocar: debe desaparecer
+   solo a los 5 segundos, sin efecto secundario.
+4. Confirmar que sigue funcionando igual que antes con la app en
+   segundo plano y cerrada (eso lo muestra el sistema operativo, no
+   cambió nada ahí).
+
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si
   se necesita revisar mas seguido sin pasarse de cuota.
-- Aviso visual (banner/SnackBar) para cuando llega una notificacion con
-  la app abierta.
