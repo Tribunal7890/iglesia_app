@@ -37,5 +37,5 @@ class AppConstants {
 
   // --- Preferencias locales ---
   static const String themeModePrefsKey = 'theme_mode';
-  static const String logoUrl = "assets/images/logo.png";
+  static const String logoUrl = "assets/icon/icon.png";
 }

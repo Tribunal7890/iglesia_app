@@ -1439,14 +1439,69 @@ firebase deploy --only functions
    funcionar igual, porque ese es justamente el que define el canal
    *por defecto* para cualquier mensaje que no especifique uno propio.
 
-### Pendiente: ícono de la notificación
+## Ícono de la app y de las notificaciones (a partir del logo real)
 
-Este cambio no toca el ícono que aparece en la notificación (seguía
-siendo el de Flutter por defecto, según reportaste). Ese es un asset
-nativo de Android que hay que generar y colocar en tu carpeta
-`android/` real — necesito que me compartas tu logo (una imagen
-cuadrada, idealmente 1024×1024) para poder darte el archivo y la
-configuración exactos.
+Se generaron 2 cosas distintas a partir del logo que compartiste
+(`HOSPITAL SOBRENATURAL`):
+
+### 1. Ícono de la app (launcher)
+
+- `assets/icon/icon.png` — tu logo completo, a color, 1024×1024.
+- `pubspec.yaml` — se agregó `flutter_launcher_icons` (dev dependency)
+  con la configuración apuntando a ese archivo.
+
+**Para generarlo en tu proyecto:**
+```bash
+flutter pub get
+dart run flutter_launcher_icons
+```
+Esto reemplaza el ícono de Flutter por defecto en todas las densidades
+de Android automáticamente — no hace falta tocar nada más a mano.
+
+### 2. Ícono de las notificaciones (silueta blanca simple)
+
+Se intentó extraer una silueta automáticamente del logo real, pero al
+tener tanto detalle (fuego, vidrio, banderas, texturas) el resultado
+era una mancha blanca irreconocible — no tenía sentido entregarlo así.
+En su lugar, se generó una **cruz blanca simple** (el símbolo cristiano
+más reconocible y el que mejor funciona a tamaños chicos), ya en los
+tamaños exactos que pide Android:
+
+```
+android/app/src/main/res/drawable-mdpi/ic_stat_notify.png    (24x24)
+android/app/src/main/res/drawable-hdpi/ic_stat_notify.png    (36x36)
+android/app/src/main/res/drawable-xhdpi/ic_stat_notify.png   (48x48)
+android/app/src/main/res/drawable-xxhdpi/ic_stat_notify.png  (72x72)
+android/app/src/main/res/drawable-xxxhdpi/ic_stat_notify.png (96x96)
+```
+
+**Para activarlo**: copiar esas 5 carpetas `drawable-*` (con su archivo
+adentro) a tu `android/app/src/main/res/` real, fusionando con lo que
+ya tengas ahí (no deberían pisar nada existente, son carpetas nuevas).
+Después, en `android/app/src/main/AndroidManifest.xml`, agregar —junto
+al `meta-data` del canal que ya pusimos— este otro:
+```xml
+<meta-data
+    android:name="com.google.firebase.messaging.default_notification_icon"
+    android:resource="@drawable/ic_stat_notify" />
+```
+
+Si más adelante conseguís una versión simplificada de tu logo (un
+"isotipo" de un solo trazo, sin degradados ni texturas), avisame y
+reemplazamos esta cruz genérica por una silueta real de tu marca — el
+proceso es el mismo, solo cambia el archivo de origen.
+
+### Cómo probar
+
+1. Correr `dart run flutter_launcher_icons` y confirmar que el ícono de
+   la app cambió (desinstalar/reinstalar para verlo reflejado).
+2. Copiar los `drawable-*` y agregar el `meta-data` del ícono de
+   notificación.
+3. Desinstalar/reinstalar la app de nuevo (los recursos nativos no se
+   actualizan con un simple `flutter run` encima de una instalación
+   existente).
+4. Enviar una notificación de prueba: debería verse la cruz blanca en
+   la barra de estado y en el heads-up, en vez del ícono de Flutter.
 
 Antes, con la app abierta, una notificación no mostraba nada visual
 (solo un log). Ahora `FcmService` muestra un `SnackBar` temporal
