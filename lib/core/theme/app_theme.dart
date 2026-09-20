@@ -193,7 +193,9 @@ class AppColorsDark {
   static const Color background = Color(0xFF090D16);       // Fondo oscuro noche profunda
   static const Color surfaceCard = Color(0xFF131926);      // Superficie de tarjetas / contenedores
   static const Color surfaceCardLight = Color(0xFF1B2334); // Variante interactiva para tarjetas
-  static const Color borderSubtle = Color(0xFF222C40);     // Bordes sutiles para delimitar
+  static const Color borderSubtle = Color(0xFF222C40); 
+  static const Color primaryNavy = Color(0xFF132039);     // Azul noche institucional solemne
+      // Bordes sutiles para delimitar
 
   // Acentos y Marcas
   static const Color goldAccent = Color(0xFFFBBF24);       // Dorado ámbar / unción celestial
