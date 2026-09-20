@@ -10,7 +10,13 @@ class AppConstants {
   // churchSettingsProvider). No son la fuente de verdad una vez que el
   // administrador configura la iglesia desde el panel (Etapa 4).
   static const String churchName = 'Nombre de la Iglesia';
+  static const String churchSlogan = 'Iglesia Cristiana';
+  static const String churchAddress = 'Dirección de la Iglesia';
   static const String welcomeMessage = 'Bienvenidos a nuestra iglesia';
+  static const String churchPhone = 'Teléfono de la Iglesia';
+  static const String churchEmail = 'Email de la Iglesia';
+  static const String welcomeMessageSlogan = 'Bienvenidos a nuestra iglesia, donde todos son bienvenidos.';
+
 
   // --- Firestore ---
   static const String liveCollection = 'live';
@@ -31,4 +37,5 @@ class AppConstants {
 
   // --- Preferencias locales ---
   static const String themeModePrefsKey = 'theme_mode';
+  static const String logoUrl = "assets/images/logo.png";
 }
