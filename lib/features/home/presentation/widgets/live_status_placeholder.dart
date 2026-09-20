@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iglesia_app/features/church/application/church_settings_providers.dart';
 
 import '../../../../core/responsive/breakpoints.dart';
 import '../../../live/domain/live_state.dart';

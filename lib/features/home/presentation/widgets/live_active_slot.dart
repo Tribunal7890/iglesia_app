@@ -79,7 +79,7 @@ class _LiveDetails extends StatelessWidget {
             Text(
               'EN VIVO',
               style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.error,
+                color: theme.colorScheme.secondary,
                 fontWeight: FontWeight.bold,
               ),
             ),

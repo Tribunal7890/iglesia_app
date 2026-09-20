@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:iglesia_app/core/constants/app_constants.dart';
 
 /// Avatar circular con el logo de la iglesia.
 ///
@@ -23,10 +26,17 @@ class ChurchLogoAvatar extends StatelessWidget {
       return CircleAvatar(
         radius: radius,
         backgroundColor: theme.colorScheme.primaryContainer,
-        child: Icon(
-          Icons.church,
-          size: radius,
-          color: theme.colorScheme.onPrimaryContainer,
+        child: Image.asset(
+          AppConstants.logoUrl, // Logo oficial de Hospital Sobrenatural
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => Container(
+            color: Colors.white,
+            child: Icon(
+              Icons.church,
+              size: radius,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
         ),
       );
     }

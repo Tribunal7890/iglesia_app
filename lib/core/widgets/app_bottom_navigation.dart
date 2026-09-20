@@ -19,31 +19,51 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: currentIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant,
+            width: 1,
+          ),
         ),
-        NavigationDestination(
-          icon: Icon(Icons.share_outlined),
-          selectedIcon: Icon(Icons.share),
-          label: 'Redes',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.lock_outline),
-          selectedIcon: Icon(Icons.lock),
-          label: 'Privacidad',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: 'Config.',
-        ),
-      ],
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.onSurface.withOpacity(0.08),
+            blurRadius: 2,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: NavigationBar(
+        backgroundColor: theme.colorScheme.surface,
+        selectedIndex: currentIndex,
+        onDestinationSelected: onDestinationSelected,
+        indicatorColor: Colors.transparent,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color:theme.colorScheme.onSurface),
+            label: 'Inicio',
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.share_outlined),
+            selectedIcon: Icon(Icons.share,color:theme.colorScheme.onSurface),
+            label: 'Redes',
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.lock_outline),
+            selectedIcon: Icon(Icons.lock, color:theme.colorScheme.onSurface),
+            label: 'Privacidad',
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings, color:theme.colorScheme.onSurface),
+            label: 'Config.',
+          ),
+        ],
+      ),
     );
   }
 }
