@@ -24,19 +24,67 @@ class WelcomeSection extends ConsumerWidget {
         : AppConstants.welcomeMessage;
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+      // padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(20),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        // border: Border.all(color: theme.colorScheme.onPrimaryContainer),
       ),
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical:12,horizontal:16),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.secondary.withOpacity(0.22),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.auto_awesome, color: theme.colorScheme.secondary, size: 25),
+          ),
+          // const SizedBox(height: 10),
+          // Text(
+          //   'PAZ A VOSOTROS',
+          //   style: theme.textTheme.titleSmall?.copyWith(
+          //     fontWeight: FontWeight.bold,
+          //     letterSpacing: 1.6,
+          //     color: theme.colorScheme.secondary,
+          //   )
+          //   ),
+          const SizedBox(height: 14),
+          Text(
+            AppConstants.welcomeMessage,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            AppConstants.welcomeMessageSlogan,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+        ],
       ),
     );
+
+    // return Container(
+    //   width: double.infinity,
+    //   padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+    //   decoration: BoxDecoration(
+    //     color: theme.colorScheme.surfaceContainer,
+    //     borderRadius: BorderRadius.circular(20),
+    //   ),
+    //   child: Text(
+    //     message,
+    //     textAlign: TextAlign.center,
+    //     style: theme.textTheme.headlineSmall?.copyWith(
+    //       fontWeight: FontWeight.w600,
+    //     ),
+    //   ),
+    // );
   }
 }

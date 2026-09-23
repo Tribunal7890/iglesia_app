@@ -59,6 +59,7 @@ dependencies:
   # "heads-up" (arriba de la pantalla) igual que WhatsApp/YouTube, en
   # vez de solo en la barra de estado.
   flutter_local_notifications: ^20.1.0
+  flutter_svg: ^2.0.17
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,13 @@ flutter:
 
   assets:
     - assets/icon/icon.png
+    - assets/icons/facebook.svg
+    - assets/icons/instagram.svg
+    - assets/icons/telegram.svg
+    - assets/icons/tiktok.svg
+    - assets/icons/whatsapp.svg
+    - assets/icons/youtube.svg
+    - assets/icons/google.svg
 
 # Config de flutter_launcher_icons. Correr despues de `flutter pub get`:
 #   dart run flutter_launcher_icons

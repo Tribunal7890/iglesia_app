@@ -26,7 +26,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _fade;
 
-  static const _splashDuration = Duration(milliseconds: 3600);
+  static const _splashDuration = Duration(milliseconds: 4600);
 
   @override
   void initState() {
@@ -71,8 +71,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               children: [
                 const Spacer(flex: 2),
                 Container(
-                  width: 210,
-                  height: 210,
+                  width: 100,
+                  height: 100,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     boxShadow: [
@@ -96,7 +96,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 Text(
                   name.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineLarge?.copyWith(
+                  style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),

@@ -25,12 +25,12 @@ class AppBottomNavigation extends StatelessWidget {
         border: Border(
           top: BorderSide(
             color: theme.colorScheme.outlineVariant,
-            width: 1,
+            width: 0,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.onSurface.withOpacity(0.08),
+            color: theme.colorScheme.onSurface.withOpacity(0.03),
             blurRadius: 2,
             offset: const Offset(0, -2),
           ),

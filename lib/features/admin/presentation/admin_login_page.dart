@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iglesia_app/core/widgets/church_logo_avatar.dart';
+import 'package:iglesia_app/features/church/application/church_settings_providers.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_routes.dart';
@@ -19,6 +22,12 @@ class AdminLoginPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(adminAuthStateProvider);
+    final settings = ref.watch(churchSettingsProvider).valueOrNull;
+    final logoUrl = settings?.logoUrl ?? '';
+    final theme = Theme.of(context);
+    final name = settings?.churchName.isNotEmpty == true
+        ? settings!.churchName
+        : AppConstants.churchName;
 
     // Reacciona cuando la cuenta NO esta autorizada (avisa y cierra
     // sesion). El caso AdminAuthorized se maneja directamente en el
@@ -42,59 +51,193 @@ class AdminLoginPage extends ConsumerWidget {
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Administración')),
+      appBar: AppBar(
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        elevation: 3,
+        shadowColor: theme.colorScheme.onSurface.withOpacity(0.08),
+        scrolledUnderElevation: 3,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        titleSpacing: 12,
+        // title: const Text('Administración')
+        title: Row(
+          children: [
+            const SizedBox(width: 12),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ADMINISTRACIÓN',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  // Text(
+                  //   ('TV Jesús de Nazaret').toUpperCase(),
+                  //   style: theme.textTheme.bodySmall?.copyWith(
+                  //     fontWeight: FontWeight.w800,
+                  //     color: theme.colorScheme.secondary,
+                  //     letterSpacing: 1.2,
+                  //   ),
+                  // ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 40,
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  child: Icon(
-                    Icons.church,
-                    size: 40,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 32,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: 440,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(
+                  24,
+                  32,
+                  24,
+                  28,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant,
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.shadow.withOpacity(0.08),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  'Administración',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Inicia sesión con la cuenta de Google autorizada para '
-                  'administrar ${AppConstants.churchName}.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 32),
-                authState.when(
-                  loading: () => const CircularProgressIndicator(),
-                  error: (error, _) => _ErrorRetry(message: error.toString()),
-                  data: (state) {
-                    // `ref.listen` (arriba) solo dispara ante CAMBIOS de
-                    // estado -- si ya estabas autorizado desde ANTES de
-                    // entrar a esta pantalla (volviendo a "Administración"
-                    // con la sesion todavia activa), no hay ningun cambio
-                    // que detectar y el listener nunca se ejecuta. Por
-                    // eso este caso se maneja aca directamente, en el
-                    // propio build, en vez de depender solo del listener.
-                    if (state is AdminAuthorized) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (context.mounted) {
-                          context.pushReplacement(AppRoutes.adminPanel);
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant,
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.colorScheme.shadow.withOpacity(0.10),
+                            blurRadius: 14,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: ChurchLogoAvatar(
+                          logoUrl: logoUrl,
+                          radius: 44,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Acceso administrativo',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Inicia sesión con la cuenta de Google '
+                      'autorizada para administrar $name.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(50),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lock_outline,
+                            size: 17,
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Acceso restringido',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSecondaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    authState.when(
+                      loading: () => const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(),
+                      ),
+                      error: (error, _) => _ErrorRetry(
+                        message: error.toString(),
+                      ),
+                      data: (state) {
+                        if (state is AdminAuthorized) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (context.mounted) {
+                              context.pushReplacement(
+                                AppRoutes.adminPanel,
+                              );
+                            }
+                          });
+
+                          return const CircularProgressIndicator();
                         }
-                      });
-                      return const CircularProgressIndicator();
-                    }
-                    return const _GoogleSignInButton();
-                  },
+
+                        return const _GoogleSignInButton();
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Solo las cuentas autorizadas pueden '
+                      'acceder al panel administrativo.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -107,7 +250,8 @@ class _GoogleSignInButton extends ConsumerStatefulWidget {
   const _GoogleSignInButton();
 
   @override
-  ConsumerState<_GoogleSignInButton> createState() => _GoogleSignInButtonState();
+  ConsumerState<_GoogleSignInButton> createState() =>
+      _GoogleSignInButtonState();
 }
 
 class _GoogleSignInButtonState extends ConsumerState<_GoogleSignInButton> {
@@ -122,39 +266,135 @@ class _GoogleSignInButtonState extends ConsumerState<_GoogleSignInButton> {
 
     try {
       await ref.read(authServiceProvider).signInWithGoogle();
-      // Si vuelve null, el usuario cancelo el selector de cuentas: no
-      // es un error, simplemente no hacemos nada mas.
     } catch (e) {
-      setState(() => _error = 'No se pudo iniciar sesión. Intenta nuevamente.');
+      if (mounted) {
+        setState(() {
+          _error = 'No se pudo iniciar sesión. Intenta nuevamente.';
+        });
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const CircularProgressIndicator();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: CircularProgressIndicator(),
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FilledButton.icon(
-          onPressed: _signIn,
-          icon: const Icon(Icons.login),
-          label: const Text('Continuar con Google'),
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: OutlinedButton(
+            onPressed: _signIn,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: colorScheme.surface,
+              foregroundColor: colorScheme.onSurface,
+              side: BorderSide(
+                color: colorScheme.outlineVariant,
+                width: 1.2,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SvgPicture.asset(
+                  AppConstants.google,
+                  width: 22,
+                  height: 22,
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  'Continuar con Google',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
             textAlign: TextAlign.center,
+            style: TextStyle(
+              color: colorScheme.error,
+            ),
           ),
         ],
       ],
     );
   }
 }
+
+// class _GoogleSignInButtonState extends ConsumerState<_GoogleSignInButton> {
+//   bool _loading = false;
+//   String? _error;
+
+//   Future<void> _signIn() async {
+//     setState(() {
+//       _loading = true;
+//       _error = null;
+//     });
+
+//     try {
+//       await ref.read(authServiceProvider).signInWithGoogle();
+//       // Si vuelve null, el usuario cancelo el selector de cuentas: no
+//       // es un error, simplemente no hacemos nada mas.
+//     } catch (e) {
+//       setState(() => _error = 'No se pudo iniciar sesión. Intenta nuevamente.');
+//     } finally {
+//       if (mounted) setState(() => _loading = false);
+//     }
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     final theme = Theme.of(context);
+//     if (_loading) return const CircularProgressIndicator();
+
+//     return Column(
+//       mainAxisSize: MainAxisSize.min,
+//       children: [
+//         FilledButton.icon(
+//           style: FilledButton.styleFrom( backgroundColor: theme.colorScheme.secondaryFixed, foregroundColor: theme.colorScheme.onSecondaryFixed ),
+//           onPressed: _signIn,
+//           icon: const Icon(Icons.login),
+//           label: const Text('Continuar con Google'),
+//         ),
+//         if (_error != null) ...[
+//           const SizedBox(height: 12),
+//           Text(
+//             _error!,
+//             style: TextStyle(color: theme.colorScheme.error),
+//             textAlign: TextAlign.center,
+//           ),
+//         ],
+//       ],
+//     );
+//   }
+// }
 
 class _ErrorRetry extends StatelessWidget {
   const _ErrorRetry({required this.message});

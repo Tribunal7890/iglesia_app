@@ -49,13 +49,13 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
               boxShadow: [
                 BoxShadow(
                   color: theme.colorScheme.onSurface.withOpacity(0.08),
-                  blurRadius: 8,
+                  blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
               ],
-              border: Border.all(
-                  color: theme.colorScheme.secondary.withOpacity(0.8),
-                  width: 3),
+              // border: Border.all(
+              //     color: theme.colorScheme.secondary.withOpacity(0.8),
+              //     width: 3),
             ),
             child: ClipOval(
               child: ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
@@ -68,7 +68,7 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
               children: [
                 Text(
                   name,
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.onSurface,
                     letterSpacing: 0.3,
@@ -93,7 +93,6 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: actions,
-      
     );
   }
 

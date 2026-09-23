@@ -12,7 +12,7 @@ class AppConstants {
   static const String churchName = 'Nombre de la Iglesia';
   static const String churchSlogan = 'Iglesia Cristiana';
   static const String churchAddress = 'Dirección de la Iglesia';
-  static const String welcomeMessage = 'Bienvenidos a nuestra iglesia';
+  static const String welcomeMessage = 'Bienvenidos a TV Jesús Nazaret';
   static const String churchPhone = 'Teléfono de la Iglesia';
   static const String churchEmail = 'Email de la Iglesia';
   static const String welcomeMessageSlogan = 'Somos una señal de radio y televisión, comprometida con llevar el verbo de Dios a todos los rincones de internet, síguenos en nuestra misión de evangelización y culto de fé, acompáñanos en nuestras oraciones en vivo, ¡amén hermanos y hermanas sean bienvenidos y bienvenidas!';
@@ -40,4 +40,11 @@ class AppConstants {
   // --- Preferencias locales ---
   static const String themeModePrefsKey = 'theme_mode';
   static const String logoUrl = "assets/icon/icon.png";
+  static const String google = "assets/icons/google.svg";
+  static const String whatsapp = "assets/icons/whatsapp.svg";
+  static const String instagram = "assets/icons/instagram.svg";
+  static const String telegram = "assets/icons/telegram.svg";
+  static const String tiktok = "assets/icons/tiktok.svg";
+  static const String facebook = "assets/icons/facebook.svg";
+  static const String youtube = "assets/icons/youtube.svg";
 }

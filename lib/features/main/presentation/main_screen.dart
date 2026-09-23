@@ -127,7 +127,11 @@ class _MainScreenWithLivePlayerState extends State<_MainScreenWithLivePlayer> {
       ),
       builder: (context, player) {
         return _MainShell(
-          liveSlot: LiveActiveSlot(player: player, info: widget.info),
+          liveSlot: LiveActiveSlot(
+            player: player,
+            info: widget.info,
+            onFullScreenPressed: _controller.toggleFullScreenMode,
+          ),
           index: widget.index,
           onDestinationSelected: widget.onDestinationSelected,
         );
