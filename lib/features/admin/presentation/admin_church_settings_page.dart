@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -159,7 +158,7 @@ class _AdminChurchSettingsPageState
           loading: () => const Center(
             child: CircularProgressIndicator(),
           ),
-          error: (error, _) => _ErrorView(
+          error: (error, _) => const _ErrorView(
             message: 'No se pudo cargar la configuración.',
           ),
           data: (_) => Form(
@@ -173,11 +172,10 @@ class _AdminChurchSettingsPageState
               ),
               children: [
                 // Encabezado
-                _PageIntro(
+                const _PageIntro(
                   icon: Icons.church_outlined,
                   title: 'Información de la iglesia',
-                  description:
-                      'Administra los datos que se mostrarán '
+                  description: 'Administra los datos que se mostrarán '
                       'en tu aplicación.',
                 ),
 
@@ -187,8 +185,7 @@ class _AdminChurchSettingsPageState
                 const _SectionTitle(
                   icon: Icons.info_outline,
                   title: 'Información general',
-                  description:
-                      'Nombre y descripción de la iglesia.',
+                  description: 'Nombre y descripción de la iglesia.',
                 ),
 
                 const SizedBox(height: 14),
@@ -213,8 +210,7 @@ class _AdminChurchSettingsPageState
                 const _SectionTitle(
                   icon: Icons.palette_outlined,
                   title: 'Identidad visual',
-                  description:
-                      'Personaliza el logo y banner de la iglesia.',
+                  description: 'Personaliza el logo y banner de la iglesia.',
                 ),
 
                 const SizedBox(height: 14),
@@ -382,7 +378,6 @@ class _AdminChurchSettingsPageState
   }
 }
 
-
 class _PageIntro extends StatelessWidget {
   const _PageIntro({
     required this.icon,
@@ -399,56 +394,61 @@ class _PageIntro extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(24),
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant,
+          width: 1,
+        ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: colorScheme.surface.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: colorScheme.inversePrimary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                icon,
+                color: colorScheme.inversePrimary,
+                size: 26,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: colorScheme.primary,
-              size: 26,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.5,
+                  const SizedBox(height: 6),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
-
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
@@ -500,7 +500,6 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-
 class _Field extends StatelessWidget {
   const _Field({
     required this.controller,
@@ -534,8 +533,7 @@ class _Field extends StatelessWidget {
         validator: validator ??
             (required
                 ? (value) {
-                    if (value == null ||
-                        value.trim().isEmpty) {
+                    if (value == null || value.trim().isEmpty) {
                       return 'Campo obligatorio';
                     }
                     return null;
@@ -545,7 +543,7 @@ class _Field extends StatelessWidget {
           labelText: required ? '$label *' : label,
           prefixIcon: icon == null ? null : Icon(icon),
           filled: true,
-          fillColor: colorScheme.surfaceContainerLow,
+          fillColor: colorScheme.surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
@@ -584,7 +582,6 @@ class _Field extends StatelessWidget {
     );
   }
 }
-
 
 class _ImagePreview extends StatelessWidget {
   const _ImagePreview({
@@ -665,7 +662,6 @@ class _ImagePreview extends StatelessWidget {
     );
   }
 }
-
 
 class _ErrorView extends StatelessWidget {
   const _ErrorView({

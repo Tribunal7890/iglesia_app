@@ -21,6 +21,7 @@ class AppBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
+      height: 70,
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(

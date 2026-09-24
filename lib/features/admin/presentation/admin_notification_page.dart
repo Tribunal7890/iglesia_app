@@ -1,4 +1,3 @@
-
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,8 +16,7 @@ class AdminNotificationPage extends ConsumerStatefulWidget {
       _AdminNotificationPageState();
 }
 
-class _AdminNotificationPageState
-    extends ConsumerState<AdminNotificationPage> {
+class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _title = TextEditingController();
@@ -72,9 +70,7 @@ class _AdminNotificationPageState
     setState(() => _sending = true);
 
     try {
-      await ref
-          .read(notificationServiceProvider)
-          .sendManualNotification(
+      await ref.read(notificationServiceProvider).sendManualNotification(
             title: _title.text.trim(),
             message: _message.text.trim(),
           );
@@ -121,12 +117,12 @@ class _AdminNotificationPageState
           icon: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: colors.primaryContainer,
+              color: colors.inversePrimary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.notifications_active_outlined,
-              color: colors.onPrimaryContainer,
+              color: colors.inversePrimary,
               size: 30,
             ),
           ),
@@ -171,8 +167,8 @@ class _AdminNotificationPageState
                           .textTheme
                           .titleSmall
                           ?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                              fontWeight: FontWeight.w700,
+                              color: colors.primary),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -181,7 +177,7 @@ class _AdminNotificationPageState
                           .textTheme
                           .bodyMedium
                           ?.copyWith(
-                            color: colors.onSurfaceVariant,
+                            color: colors.primary,
                           ),
                     ),
                   ],
@@ -193,6 +189,9 @@ class _AdminNotificationPageState
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('Cancelar'),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             FilledButton.icon(
               onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -328,23 +327,19 @@ class _AdminNotificationPageState
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 4),
                         Text(
                           subtitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
                         ),
                       ],
                     ],
@@ -366,9 +361,13 @@ class _AdminNotificationPageState
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: colors.primaryContainer,
+      // color: colors.primaryContainer,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: colors.outlineVariant,
+          width: 1,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -378,12 +377,12 @@ class _AdminNotificationPageState
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: colors.primary,
+                color: colors.inversePrimary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
                 Icons.notifications_active_rounded,
-                color: colors.onPrimary,
+                color: colors.inversePrimary,
                 size: 28,
               ),
             ),
@@ -394,11 +393,8 @@ class _AdminNotificationPageState
                 children: [
                   Text(
                     'Enviar notificación',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(
-                          color: colors.onPrimaryContainer,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: colors.onSurface,
                           fontWeight: FontWeight.w800,
                         ),
                   ),
@@ -406,11 +402,8 @@ class _AdminNotificationPageState
                   Text(
                     'Comunícate con todos los usuarios '
                     'mediante un mensaje personalizado.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
-                          color: colors.onPrimaryContainer,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurface,
                         ),
                   ),
                 ],
@@ -445,10 +438,7 @@ class _AdminNotificationPageState
               'El envío requiere que las Cloud Functions estén '
               'desplegadas (plan Blaze). Si no lo están, '
               'verás un aviso al intentar enviar.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.5,
                   ),
@@ -482,7 +472,7 @@ class _AdminNotificationPageState
         hintText: hint,
         prefixIcon: Icon(icon),
         filled: true,
-        fillColor: colors.surfaceContainerLowest,
+        fillColor: colors.surface,
         counterText: '',
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -520,7 +510,7 @@ class _AdminNotificationPageState
           horizontal: 16,
           vertical: 16,
         ),
-      alignLabelWithHint: alignLabelWithHint,
+        alignLabelWithHint: alignLabelWithHint,
       ),
       validator: validator,
     );
@@ -538,9 +528,7 @@ class _AdminNotificationPageState
       child: Text(
         '$current/$max',
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: current > max
-                  ? colors.error
-                  : colors.onSurfaceVariant,
+              color: current > max ? colors.error : colors.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
       ),
@@ -608,7 +596,7 @@ class _AdminNotificationPageState
               const SizedBox(height: 16),
 
               // Información
-              _buildInfoCard(context),
+              // _buildInfoCard(context),
 
               const SizedBox(height: 20),
 

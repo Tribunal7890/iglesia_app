@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -79,7 +78,7 @@ class AdminPanelPage extends ConsumerWidget {
                     icon: Icons.church_outlined,
                     title: 'Iglesia',
                     subtitle: 'Nombre, descripción, logo y contacto',
-                    color: colorScheme.primary,
+                    color: colorScheme.inversePrimary,
                     onTap: () => context.push(
                       AppRoutes.adminChurchSettings,
                     ),
@@ -115,7 +114,7 @@ class AdminPanelPage extends ConsumerWidget {
                     icon: Icons.notifications_outlined,
                     title: 'Notificaciones',
                     subtitle: 'Envía notificaciones manuales',
-                    color: colorScheme.primary,
+                    color: colorScheme.inversePrimary,
                     onTap: () => context.push(
                       AppRoutes.adminNotifications,
                     ),
@@ -158,14 +157,17 @@ class AdminPanelPage extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
+              child: Text(
+                'Cancelar',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
             FilledButton(
               onPressed: () async {
                 Navigator.pop(dialogContext);
-                await ref
-                    .read(authServiceProvider)
-                    .signOut();
+                await ref.read(authServiceProvider).signOut();
               },
               child: const Text('Cerrar sesión'),
             ),
@@ -189,9 +191,8 @@ class _AdminWelcomeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final displayName = admin.name.trim().isNotEmpty
-        ? admin.name.trim()
-        : admin.email;
+    final displayName =
+        admin.name.trim().isNotEmpty ? admin.name.trim() : admin.email;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -218,7 +219,7 @@ class _AdminWelcomeCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 30,
-                backgroundColor: colorScheme.surface,
+                backgroundColor: colorScheme.onPrimary.withValues(alpha: 0.21),
                 backgroundImage: admin.photoUrl.isNotEmpty
                     ? NetworkImage(admin.photoUrl)
                     : null,
@@ -226,7 +227,7 @@ class _AdminWelcomeCard extends StatelessWidget {
                     ? Icon(
                         Icons.person_rounded,
                         size: 30,
-                        color: colorScheme.primary,
+                        color: colorScheme.secondaryFixed,
                       )
                     : null,
               ),
@@ -256,9 +257,7 @@ class _AdminWelcomeCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 18),
-
           Row(
             children: [
               Icon(
@@ -279,9 +278,7 @@ class _AdminWelcomeCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 16),
-
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -299,7 +296,7 @@ class _AdminWelcomeCard extends StatelessWidget {
                 Icon(
                   Icons.verified_user_outlined,
                   size: 16,
-                  color: colorScheme.primary,
+                  color: colorScheme.onSurface,
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -340,7 +337,7 @@ class _AdminMenuCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Material(
-      color: colorScheme.surfaceContainerLow,
+      color: colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -370,9 +367,7 @@ class _AdminMenuCard extends StatelessWidget {
                   color: color,
                 ),
               ),
-
               const SizedBox(width: 16),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,9 +389,7 @@ class _AdminMenuCard extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(width: 8),
-
               Icon(
                 Icons.chevron_right_rounded,
                 color: colorScheme.onSurfaceVariant,
@@ -418,63 +411,61 @@ class _AdminSummaryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(
-            alpha: 0.5,
-          ),
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant,
+          width: 1,
         ),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.dashboard_customize_outlined,
+                color: colorScheme.onPrimaryContainer,
+              ),
             ),
-            child: Icon(
-              Icons.dashboard_customize_outlined,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
-
-          const SizedBox(width: 14),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Módulos disponibles',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Módulos disponibles',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '4 secciones administrativas',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 4),
+                  Text(
+                    '4 secciones administrativas',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-
-          Text(
-            '4',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: colorScheme.primary,
+            Text(
+              '4',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: colorScheme.primary,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

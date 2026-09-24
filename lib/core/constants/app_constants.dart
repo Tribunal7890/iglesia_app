@@ -9,7 +9,7 @@ class AppConstants {
   // settings/church todavia no existe en Firestore (ver
   // churchSettingsProvider). No son la fuente de verdad una vez que el
   // administrador configura la iglesia desde el panel (Etapa 4).
-  static const String churchName = 'Nombre de la Iglesia';
+  static const String churchName = 'Hospital Sobrenatural';
   static const String churchSlogan = 'Iglesia Cristiana';
   static const String churchAddress = 'Dirección de la Iglesia';
   static const String welcomeMessage = 'Bienvenidos a TV Jesús Nazaret';

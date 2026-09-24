@@ -29,6 +29,8 @@ class AppTheme {
       surface: AppColors.background,
       onSurface: AppColors.textPrimary,
 
+      primaryContainer: AppColors.celestialBlueIcon,
+
       // Tarjetas
       surfaceContainer: AppColors.surfaceCard,
       surfaceContainerHigh: AppColors.surfaceCardLight,
@@ -97,6 +99,10 @@ class AppTheme {
       // Fondo
       surface: AppColorsDark.background,
       onSurface: AppColorsDark.textPrimary,
+
+      primaryContainer: AppColors.primaryNavy,
+
+      surfaceContainerLow:AppColorsDark.surfaceCard,
 
       // Tarjetas
       surfaceContainer: AppColorsDark.surfaceCard,

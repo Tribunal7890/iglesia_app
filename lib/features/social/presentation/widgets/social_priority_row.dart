@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:iglesia_app/core/constants/app_constants.dart';
 import 'package:iglesia_app/core/theme/app_theme.dart';
 
 import '../../application/social_actions.dart';
@@ -7,8 +9,12 @@ import '../../application/social_links_providers.dart';
 import '../../domain/social_link.dart';
 
 /// Redes prioritarias mostradas en el Home.
+///
 /// WhatsApp tiene mayor protagonismo visual y ocupa todo el ancho.
 /// YouTube y Facebook aparecen debajo en una misma fila.
+///
+/// Los logotipos se cargan desde archivos SVG para conservar su calidad
+/// en cualquier tamaño de pantalla.
 class SocialPriorityRow extends ConsumerWidget {
   const SocialPriorityRow({super.key});
 
@@ -40,24 +46,26 @@ class SocialPriorityRow extends ConsumerWidget {
         priorityLinks.where((link) => link.name == 'Facebook').firstOrNull;
 
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
         if (whatsapp != null)
           _WhatsAppCard(
             link: whatsapp,
             onTap: () => openSocialLink(context, whatsapp),
           ),
-        const SizedBox(height: 12),
-        Text(
-          'Nuestras redes',
-          style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.onSurfaceVariant),
-        ),
+        if (whatsapp != null && (youtube != null || facebook != null))
+          const SizedBox(height: 20),
         if (youtube != null || facebook != null) ...[
+          Text(
+            'Nuestras redes',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -65,6 +73,7 @@ class SocialPriorityRow extends ConsumerWidget {
                 Expanded(
                   child: _SocialCard(
                     link: youtube,
+                    logoAsset: AppConstants.youtube,
                     subtitle: 'Síguenos',
                     onTap: () => openSocialLink(context, youtube),
                     iconBackground: AppColors.youtubeRed.withOpacity(0.11),
@@ -77,6 +86,7 @@ class SocialPriorityRow extends ConsumerWidget {
                 Expanded(
                   child: _SocialCard(
                     link: facebook,
+                    logoAsset: AppConstants.facebook,
                     subtitle: 'Síguenos',
                     onTap: () => openSocialLink(context, facebook),
                     iconBackground: AppColors.facebookBlue.withOpacity(0.11),
@@ -103,50 +113,36 @@ class _WhatsAppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Material(
-      color: AppColors.whatsappGreen,
-      borderRadius: BorderRadius.circular(16),
+      color: colorScheme.primary,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.whatsappGreen.withOpacity(0.30),
-            ),
-            // boxShadow: [
-            //   BoxShadow(
-            //     color: theme.colorScheme.surfaceContainer.withOpacity(0.22),
-            //     blurRadius: 8,
-            //     offset: const Offset(0, 6),
-            //   ),
-            // ],
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
             children: [
-              // Icono
               Container(
                 width: 52,
                 height: 52,
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.31),
-                  shape: BoxShape.rectangle,
-                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(
-                  link.icon,
-                  color: Colors.white,
-                  size: 27,
+                child: SvgPicture.asset(
+                  AppConstants.whatsapp,
+                  fit: BoxFit.contain,
                 ),
               ),
-
               const SizedBox(width: 14),
-
-              // Texto
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,24 +151,25 @@ class _WhatsAppCard extends StatelessWidget {
                       '¿Necesitas comunicarte?',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onPrimary
+                        color: colorScheme.onPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
-                      'Escríbenos directamente por Whatsapp...',
+                      'Escríbenos directamente por WhatsApp',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onPrimary,
+                        color: colorScheme.onPrimary.withValues(alpha: 0.90),
+                        height: 1.3,
                       ),
                     ),
                   ],
                 ),
               ),
-
+              const SizedBox(width: 8),
               Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 16,
-                color: theme.colorScheme.onPrimary,
+                color: colorScheme.onPrimary,
               ),
             ],
           ),
@@ -185,6 +182,7 @@ class _WhatsAppCard extends StatelessWidget {
 class _SocialCard extends StatelessWidget {
   const _SocialCard({
     required this.link,
+    required this.logoAsset,
     required this.subtitle,
     required this.onTap,
     required this.iconBackground,
@@ -192,6 +190,7 @@ class _SocialCard extends StatelessWidget {
   });
 
   final SocialLink link;
+  final String logoAsset;
   final String subtitle;
   final VoidCallback onTap;
   final Color iconBackground;
@@ -200,51 +199,56 @@ class _SocialCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Material(
-      color: theme.colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(16),
+      color: colorScheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(15),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.symmetric(
-            vertical: 14,
+            vertical: 16,
             horizontal: 12,
           ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(15),
             border: Border.all(
-                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.25)),
+              color: colorScheme.outlineVariant,
+            ),
           ),
           child: Column(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 52,
+                height: 52,
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: iconBackground.withValues(alpha: 0.15),
                   shape: BoxShape.rectangle,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(
-                  link.icon,
-                  color: iconColor,
-                  size: 22,
+                child: SvgPicture.asset(
+                  logoAsset,
+                  fit: BoxFit.contain,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 link.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

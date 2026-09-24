@@ -409,7 +409,7 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: statusColor,
+                    color: statusTextColor,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -442,7 +442,7 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
                 Icon(
                   _isLive ? Icons.live_tv_rounded : Icons.tv_off_rounded,
                   size: 42,
-                  color: statusColor,
+                  color: statusTextColor,
                 ),
               ],
             ),
@@ -473,7 +473,7 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       padding: const EdgeInsets.symmetric(
@@ -523,7 +523,7 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       padding: const EdgeInsets.all(14),
@@ -686,17 +686,17 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
                 const SizedBox(height: 20),
 
                 // Programación
-                _sectionCard(
-                  context: context,
-                  title: 'Programación',
-                  subtitle: 'Configura cuándo se realizará el Live.',
-                  icon: Icons.calendar_month_outlined,
-                  children: [
-                    _buildScheduleTile(context),
-                  ],
-                ),
+                // _sectionCard(
+                //   context: context,
+                //   title: 'Programación',
+                //   subtitle: 'Configura cuándo se realizará el Live.',
+                //   icon: Icons.calendar_month_outlined,
+                //   children: [
+                //     _buildScheduleTile(context),
+                //   ],
+                // ),
 
-                const SizedBox(height: 20),
+                // const SizedBox(height: 20),
 
                 // Configuración
                 _sectionCard(
@@ -727,35 +727,35 @@ class _AdminLiveSettingsPageState extends ConsumerState<AdminLiveSettingsPage> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            color: colors.onSurfaceVariant,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'El envío real de notificaciones depende '
-                              'de que las Cloud Functions estén '
-                              'desplegadas y de la configuración del '
-                              'proyecto (plan Blaze).',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    // Container(
+                    //   padding: const EdgeInsets.all(12),
+                    //   decoration: BoxDecoration(
+                    //     color: colors.surfaceContainerHighest,
+                    //     borderRadius: BorderRadius.circular(14),
+                    //   ),
+                    //   child: Row(
+                    //     crossAxisAlignment: CrossAxisAlignment.start,
+                    //     children: [
+                    //       Icon(
+                    //         Icons.info_outline,
+                    //         color: colors.onSurfaceVariant,
+                    //         size: 20,
+                    //       ),
+                    //       const SizedBox(width: 10),
+                    //       Expanded(
+                    //         child: Text(
+                    //           'El envío real de notificaciones depende '
+                    //           'de que las Cloud Functions estén '
+                    //           'desplegadas y de la configuración del '
+                    //           'proyecto (plan Blaze).',
+                    //           style: theme.textTheme.bodySmall?.copyWith(
+                    //             color: colors.onSurfaceVariant,
+                    //           ),
+                    //         ),
+                    //       ),
+                    //     ],
+                    //   ),
+                    // ),
                   ],
                 ),
 
@@ -904,7 +904,7 @@ class _Field extends StatelessWidget {
         alignLabelWithHint: alignLabelWithHint,
 
         filled: true,
-        fillColor: colors.surfaceContainerLowest,
+        fillColor: colors.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(

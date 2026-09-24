@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:iglesia_app/core/constants/app_constants.dart';
 
 import 'package:iglesia_app/core/theme/app_theme.dart';
 
@@ -22,6 +24,7 @@ class SocialCard extends StatelessWidget {
         'color': AppColors.whatsappGreen,
         'subtitle': 'Contáctanos por WhatsApp',
         'button': 'Abrir chat de WhatsApp',
+        'icon': AppConstants.whatsapp
       };
     }
 
@@ -30,6 +33,7 @@ class SocialCard extends StatelessWidget {
         'color': AppColors.youtubeRed,
         'subtitle': 'Mira nuestras transmisiones',
         'button': 'Abrir YouTube',
+        'icon': AppConstants.youtube
       };
     }
 
@@ -38,6 +42,7 @@ class SocialCard extends StatelessWidget {
         'color': AppColors.facebookBlue,
         'subtitle': 'Síguenos en Facebook',
         'button': 'Abrir Facebook',
+        'icon': AppConstants.facebook
       };
     }
 
@@ -46,6 +51,7 @@ class SocialCard extends StatelessWidget {
         'color': AppColors.tiktokBlack,
         'subtitle': 'Síguenos en TikTok',
         'button': 'Abrir TikTok',
+        'icon': AppConstants.tiktok
       };
     }
 
@@ -54,6 +60,7 @@ class SocialCard extends StatelessWidget {
         'color': AppColors.liveBadgeBg,
         'subtitle': 'Síguenos en Instagram',
         'button': 'Abrir Instagram',
+        'icon': AppConstants.instagram
       };
     }
 
@@ -97,17 +104,23 @@ class SocialCard extends StatelessWidget {
             children: [
               // Icono rectangular redondeado
               Container(
+                padding: const EdgeInsets.all(12),
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
                   color: networkColor.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(
-                  link.icon,
-                  color: networkColor,
-                  size: 26,
+                child: SvgPicture.asset(
+                  // AppConstants.whatsapp,
+                  networkData['icon'],
+                  fit: BoxFit.contain,
+                  width: 26,
                 ),
+                // child: Icon(
+                //   link.icon,
+                //   color: networkColor,
+                // ),
               ),
 
               const SizedBox(width: 16),

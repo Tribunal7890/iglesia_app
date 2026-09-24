@@ -47,20 +47,18 @@ class AdminSocialLinksPage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [
-                  _PageIntro(
+                  const _PageIntro(
                     title: 'Presencia digital',
-                    description:
-                        'Administra las redes sociales que aparecerán '
+                    description: 'Administra las redes sociales que aparecerán '
                         'en la aplicación de tu iglesia.',
                     icon: Icons.public_outlined,
                   ),
                   const SizedBox(height: 24),
-
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: colorScheme.primaryContainer.withValues(
-                        alpha: 0.45,
+                        alpha: 0.25,
                       ),
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -76,7 +74,7 @@ class AdminSocialLinksPage extends ConsumerWidget {
                           child: Text(
                             'Activa una red social y agrega su enlace '
                             'para mostrarla a los miembros de la iglesia.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
+                            style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onPrimaryContainer,
                             ),
                           ),
@@ -84,9 +82,7 @@ class AdminSocialLinksPage extends ConsumerWidget {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
                   for (final key in SocialNetworkKey.values) ...[
                     _SocialNetworkCard(
                       key: ValueKey(key),
@@ -123,45 +119,58 @@ class _PageIntro extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(
-            icon,
-            color: colorScheme.onPrimaryContainer,
-            size: 26,
-          ),
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant,
+          width: 1,
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: colorScheme.secondary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(height: 6),
-              Text(
-                description,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
+              child: Icon(
+                icon,
+                color: colorScheme.secondary,
+                size: 26,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -180,12 +189,10 @@ class _SocialNetworkCard extends ConsumerStatefulWidget {
   final String initialUrl;
 
   @override
-  ConsumerState<_SocialNetworkCard> createState() =>
-      _SocialNetworkCardState();
+  ConsumerState<_SocialNetworkCard> createState() => _SocialNetworkCardState();
 }
 
-class _SocialNetworkCardState
-    extends ConsumerState<_SocialNetworkCard> {
+class _SocialNetworkCardState extends ConsumerState<_SocialNetworkCard> {
   late bool _enabled = widget.initialEnabled;
 
   late final TextEditingController _url =
@@ -313,7 +320,7 @@ class _SocialNetworkCardState
                     height: 48,
                     decoration: BoxDecoration(
                       color: _enabled
-                          ? colorScheme.primaryContainer
+                          ? colorScheme.primaryContainer.withValues(alpha: 0.12)
                           : colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -340,11 +347,13 @@ class _SocialNetworkCardState
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 180),
                           child: Text(
-                            _enabled ? 'Red social activa' : 'Red social inactiva',
+                            _enabled
+                                ? 'Red social activa'
+                                : 'Red social inactiva',
                             key: ValueKey(_enabled),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: _enabled
-                                  ? colorScheme.primary
+                                  ? colorScheme.secondaryFixed
                                   : colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
@@ -363,9 +372,7 @@ class _SocialNetworkCardState
                   ),
                 ],
               ),
-
               const SizedBox(height: 20),
-
               TextFormField(
                 controller: _url,
                 enabled: !_saving,
@@ -379,7 +386,7 @@ class _SocialNetworkCardState
                   hintText: 'https://ejemplo.com/tu-iglesia',
                   prefixIcon: const Icon(Icons.link_rounded),
                   filled: true,
-                  fillColor: colorScheme.surfaceContainerHighest
+                  fillColor: colorScheme.surface
                       .withValues(alpha: 0.45),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -413,9 +420,7 @@ class _SocialNetworkCardState
                   ),
                 ),
               ),
-
               const SizedBox(height: 18),
-
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(

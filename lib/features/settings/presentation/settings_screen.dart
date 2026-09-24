@@ -57,7 +57,7 @@ class SettingsScreen extends ConsumerWidget {
                 icon: isDark
                     ? Icons.dark_mode_outlined
                     : Icons.light_mode_outlined,
-                iconBackground: colorScheme.primaryContainer,
+                iconBackground: colorScheme.primaryContainer.withValues(alpha: 0.45),
                 iconColor: colorScheme.onPrimaryContainer,
                 title: 'Modo oscuro',
                 subtitle: isDark
@@ -87,8 +87,8 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               _SettingsNavigationTile(
                 icon: Icons.admin_panel_settings_outlined,
-                iconBackground: colorScheme.secondaryContainer,
-                iconColor: colorScheme.onSecondaryContainer,
+                iconBackground: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                iconColor: colorScheme.onPrimaryContainer,
                 title: 'Administración',
                 subtitle: 'Acceso exclusivo para administradores',
                 onTap: () => context.push(AppRoutes.adminLogin),
@@ -142,7 +142,7 @@ class _SectionHeader extends StatelessWidget {
         Icon(
           icon,
           size: 20,
-          color: colorScheme.primary,
+          color: colorScheme.onSurface,
         ),
         const SizedBox(width: 10),
         Text(
@@ -170,14 +170,22 @@ class _SettingsCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colorScheme.outlineVariant,
+          width: 1,
         ),
       ),
+      // decoration: BoxDecoration(
+      //   color: colorScheme.surfaceContainerLow,
+      //   borderRadius: BorderRadius.circular(20),
+      //   border: Border.all(
+      //     color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+      //   ),
+      // ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: children,
