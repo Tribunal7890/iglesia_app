@@ -25,18 +25,25 @@ class LiveActiveSlot extends StatelessWidget {
     required this.player,
     required this.info,
     required this.onFullScreenPressed,
+    required this.playPauseButton,
   });
 
   final Widget player;
   final LiveInfo info;
   final VoidCallback onFullScreenPressed;
+  final Widget playPauseButton;
 
   @override
   Widget build(BuildContext context) {
     final details = _LiveDetails(info: info);
-    final fullScreenButton = _FullScreenButton(onPressed: 
-    onFullScreenPressed);
     final theme = Theme.of(context);
+    final controls = Row(
+      children: [
+        Expanded(child: playPauseButton),
+        const SizedBox(width: 12),
+        Expanded(child: _FullScreenButton(onPressed: onFullScreenPressed)),
+      ],
+    );
 
     return ResponsiveBuilder(
       builder: (context, screenSize) {
@@ -75,9 +82,9 @@ class LiveActiveSlot extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        controls,
+                        // const SizedBox(height: 16),
                         details,
-                        const SizedBox(height: 20),
-                        fullScreenButton,
                       ],
                     ),
                   ),
@@ -93,7 +100,8 @@ class LiveActiveSlot extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.onSurfaceVariant.withOpacity(0.30)),
+            border: Border.all(
+                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.30)),
             boxShadow: [
               BoxShadow(
                 color: AppColorsDark.background.withOpacity(0.22),
@@ -102,19 +110,19 @@ class LiveActiveSlot extends StatelessWidget {
               ),
             ],
           ),
-          child:Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            player,
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: details,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: fullScreenButton,
-            ),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              player,
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: details,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: controls,
+              ),
+            ],
           ),
         );
       },
@@ -131,18 +139,17 @@ class _FullScreenButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ElevatedButton.icon(
-      onPressed: onPressed,
-      icon: const Icon(Icons.fullscreen),
-      label: const Text('Pantalla Completa'),
-      style: ElevatedButton.styleFrom(
-              backgroundColor: theme.colorScheme.secondaryFixed,
-              foregroundColor: theme.colorScheme.onSecondaryFixed,
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-      )
-    );
+        onPressed: onPressed,
+        icon: const Icon(Icons.fullscreen),
+        label: const Text('Pantalla Completa'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: theme.colorScheme.secondaryFixed,
+          foregroundColor: theme.colorScheme.onSecondaryFixed,
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ));
   }
 }
 
@@ -182,12 +189,12 @@ class _LiveDetails extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           (info.title.isNotEmpty ? info.title : 'Transmisión en vivo'),
-              // .toUpperCase(),
+          // .toUpperCase(),
           style: theme.textTheme.titleLarge?.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-              // fontFamily: 'Serif'
-              ),
+            color: theme.colorScheme.onSurface,
+            fontWeight: FontWeight.w600,
+            // fontFamily: 'Serif'
+          ),
         ),
       ],
     );

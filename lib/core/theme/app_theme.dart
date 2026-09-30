@@ -115,7 +115,7 @@ class AppTheme {
       outlineVariant: AppColorsDark.borderSubtle,
 
       //button
-      secondaryFixed: AppColors.goldAccent,
+      secondaryFixed: AppColorsDark.goldAccent,
       onSecondaryFixed: Colors.black,
 
       // EN VIVO

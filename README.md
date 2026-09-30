@@ -1439,7 +1439,63 @@ firebase deploy --only functions
    funcionar igual, porque ese es justamente el que define el canal
    *por defecto* para cualquier mensaje que no especifique uno propio.
 
-## Ícono de la app y de las notificaciones (a partir del logo real)
+## Pantalla completa propia (sin depender de rotación) + play/pause
+
+**Problema encontrado**: el botón "Pantalla Completa" (y el interno de
+YouTube) usan `controller.toggleFullScreenMode()`, que internamente
+depende de un `OrientationBuilder` — solo muestra la vista de pantalla
+completa cuando el dispositivo **rota físicamente**. Con el bloqueo de
+rotación activo, el estado interno cambia pero la UI nunca se
+actualiza visualmente: "no hace nada".
+
+**Solución**: se agregó una pantalla completa **propia**, independiente
+de ese mecanismo — no depende de que el dispositivo rote.
+
+### Cómo funciona
+
+- `_MainScreenWithLivePlayerState` ahora tiene un booleano
+  `_manualFullScreen`. Al activarse, se muestra `_ManualFullScreenPlayer`
+  en vez de `_MainShell` — un `Scaffold` negro con solo el reproductor
+  (mismo `controller`, no se crea uno nuevo) y un botón para salir.
+  Usa `SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky)`
+  para ocultar las barras del sistema directamente, sin pasar por el
+  `OrientationBuilder` del paquete.
+- Sigue pidiendo landscape como "mejor esfuerzo"
+  (`setPreferredOrientations`) para aprovechar el espacio si el
+  dispositivo puede rotar — pero la pantalla completa en sí **no
+  depende** de que eso se cumpla.
+- El botón interno de YouTube (dentro del reproductor) sigue usando
+  `toggleFullScreenMode()` tal cual, sin tocarlo — mantiene su
+  limitación original (depende de rotación real), tal como pediste no
+  quitarlo ni cambiarlo.
+- `PopScope` intercepta el botón/gesto de back del sistema mientras
+  está en esta pantalla completa, para salir correctamente en vez de
+  cerrar la app.
+
+### Play/pause (agregado de paso)
+
+- `_PlayPauseButton` (botón con texto, para la vista normal) y
+  `_PlayPauseIconButton` (solo ícono blanco, para la vista de pantalla
+  completa) — ambos escuchan el mismo `controller` reactivamente
+  (`ValueListenableBuilder<YoutubePlayerValue>`) para mostrar
+  play/pausa según corresponda. Ninguno de los dos crea ni es dueño
+  del controller.
+
+### Cómo probar
+
+1. Con rotación bloqueada: tocar el botón nuevo de "Pantalla Completa"
+   — ahora sí debería ocupar toda la pantalla, sin AppBar ni
+   NavigationBar.
+2. Salir con el botón de salir, o con el back del sistema: debe volver
+   normal, sin quedar en un estado raro.
+3. Con rotación desbloqueada, dentro de la pantalla completa propia:
+   girar el teléfono — debería aprovechar el espacio horizontal
+   (mejor esfuerzo, no garantizado en todos los dispositivos).
+4. Botón de play/pause: debe pausar/reanudar el mismo video, y el
+   ícono debe reflejar el estado correcto en ambas vistas (normal y
+   pantalla completa).
+5. El botón interno de YouTube (dentro del reproductor) sigue
+   funcionando igual que antes — no se tocó.
 
 Se generaron 2 cosas distintas a partir del logo que compartiste
 (`HOSPITAL SOBRENATURAL`):
@@ -1542,6 +1598,54 @@ await FcmService(container, rootScaffoldMessengerKey).initialize();
 4. Confirmar que sigue funcionando igual que antes con la app en
    segundo plano y cerrada (eso lo muestra el sistema operativo, no
    cambió nada ahí).
+
+## Botón de pantalla completa propio (funciona con rotación bloqueada)
+
+Se agregó un botón "Pantalla Completa" debajo del video en el Home
+(`LiveActiveSlot`), además del botón que ya trae `youtube_player_flutter`
+dentro del reproductor. Ninguno de los dos se eliminó ni se modificó
+el otro.
+
+### Por qué no reutiliza `controller.toggleFullScreenMode()`
+
+El mecanismo interno del paquete depende de que el dispositivo **rote
+físicamente** (usa un `OrientationBuilder` que solo muestra la vista de
+pantalla completa cuando detecta un cambio real de orientación). Si el
+usuario tiene el bloqueo de rotación activado, Android nunca rota la
+pantalla, ese detector nunca dispara, y la pantalla completa no llega a
+mostrarse — aunque el estado interno diga que sí. Confirmado
+probando en un emulador con la rotación bloqueada.
+
+### Solución: pantalla completa propia
+
+`MainScreen` ahora maneja un estado `_manualFullScreen` independiente
+del `controller.value.isFullScreen` del paquete:
+- Nuestro botón (`onFullScreenPressed`) llama a `_enterManualFullScreen()`,
+  que oculta las barras del sistema (`SystemUiMode.immersiveSticky`) y
+  muestra `_ManualFullScreenPlayer` — una pantalla que solo tiene el
+  video (mismo `controller`, sin crear uno nuevo) y un botón para salir.
+  También pide orientación horizontal como mejor esfuerzo (si el
+  dispositivo puede rotar, la aprovecha; si está bloqueado, Android lo
+  ignora y listo — la pantalla completa en sí no depende de eso).
+- El botón interno de YouTube sigue usando `toggleFullScreenMode()` tal
+  cual, sin tocar — mantiene su comportamiento (y su misma limitación
+  de necesitar rotación real) exactamente como pediste.
+- Salir con el botón de cerrar o con el back del sistema (`PopScope`)
+  restaura todo igual.
+
+### Cómo probar
+
+1. Con rotación **desbloqueada**: ambos botones (el de adentro del
+   reproductor y el de abajo) deberían funcionar.
+2. Con rotación **bloqueada**: el botón interno de YouTube puede seguir
+   sin mostrar nada (limitación del paquete, sin solución sin
+   modificarlo). El botón de abajo debería funcionar igual, mostrando
+   el video a pantalla completa sin rotar el dispositivo.
+3. Salir de la pantalla completa propia (botón X o back del sistema):
+   debe restaurar AppBar, NavigationBar y las barras del sistema
+   correctamente.
+4. Confirmar que el video no se reinicia ni se crea un segundo
+   controller al entrar/salir varias veces.
 
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si

@@ -21,7 +21,7 @@ class WelcomeSection extends ConsumerWidget {
 
     final message = settings?.description.isNotEmpty == true
         ? settings!.description
-        : AppConstants.welcomeMessage;
+        : AppConstants.welcomeMessageSlogan;
 
     return Container(
       // padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -60,7 +60,7 @@ class WelcomeSection extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            AppConstants.welcomeMessageSlogan,
+            message,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,

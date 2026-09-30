@@ -83,6 +83,17 @@ class _MainScreenWithLivePlayer extends StatefulWidget {
 class _MainScreenWithLivePlayerState extends State<_MainScreenWithLivePlayer> {
   late final YoutubePlayerController _controller;
 
+  /// Pantalla completa PROPIA, controlada por nuestro boton debajo del
+  /// video -- independiente del mecanismo interno de
+  /// `youtube_player_flutter` (`controller.toggleFullScreenMode()`,
+  /// usado por el boton interno del reproductor). Ese mecanismo depende
+  /// de que el dispositivo rote FISICAMENTE (usa un `OrientationBuilder`
+  /// interno); si el bloqueo de rotacion esta activo, nunca llega a
+  /// mostrarse aunque el estado interno cambie. Esta bandera evita esa
+  /// dependencia: la pantalla completa se arma a mano, funciona este
+  /// bloqueada la rotacion o no.
+  bool _manualFullScreen = false;
+
   @override
   void initState() {
     super.initState();
@@ -102,8 +113,38 @@ class _MainScreenWithLivePlayerState extends State<_MainScreenWithLivePlayer> {
     super.dispose();
   }
 
+  void _enterManualFullScreen() {
+    setState(() => _manualFullScreen = true);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // Mejor esfuerzo: si el dispositivo puede rotar (sin bloqueo), pide
+    // horizontal para aprovechar mejor el espacio. Si esta bloqueado,
+    // Android simplemente lo ignora y se queda en vertical -- la
+    // pantalla completa en si no depende de que esto se cumpla.
+    SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+      // DeviceOrientation.portraitUp,
+    ]);
+  }
+
+  void _exitManualFullScreen() {
+    setState(() => _manualFullScreen = false);
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_manualFullScreen) {
+      return _ManualFullScreenPlayer(
+        controller: _controller,
+        onExit: _exitManualFullScreen,
+      );
+    }
+
     return YoutubePlayerBuilder(
       // `onExitFullScreen` es el callback que expone el propio paquete
       // para este momento exacto, y se dispara sin importar COMO se
@@ -130,12 +171,144 @@ class _MainScreenWithLivePlayerState extends State<_MainScreenWithLivePlayer> {
           liveSlot: LiveActiveSlot(
             player: player,
             info: widget.info,
-            onFullScreenPressed: _controller.toggleFullScreenMode,
+            // Nuestro boton entra a la pantalla completa PROPIA (de
+            // abajo), no al `toggleFullScreenMode()` del paquete --
+            // asi funciona con el bloqueo de rotacion activado. El
+            // boton interno del reproductor (dentro de `player`) sigue
+            // usando el mecanismo del paquete tal cual, sin tocarlo.
+            onFullScreenPressed: _enterManualFullScreen,
+            playPauseButton: _PlayPauseButton(controller: _controller),
           ),
           index: widget.index,
           onDestinationSelected: widget.onDestinationSelected,
         );
       },
+    );
+  }
+}
+
+/// Boton de play/pause. Es un widget aparte (no logica suelta en
+/// `LiveActiveSlot`) porque necesita escuchar al `controller` para
+/// saber que icono mostrar -- pero sigue sin crear ni ser dueño del
+/// controller, solo lo escucha. Se construye aca (donde el controller
+/// ya existe) y se pasa ya armado hacia abajo, igual que `player`.
+class _PlayPauseButton extends StatelessWidget {
+  const _PlayPauseButton({required this.controller});
+
+  final YoutubePlayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ValueListenableBuilder<YoutubePlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final isPlaying = value.isPlaying;
+        return ElevatedButton.icon(
+          onPressed: () {
+            if (isPlaying) {
+              controller.pause();
+            } else {
+              controller.play();
+            }
+          },
+          icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+          label: Text(isPlaying ? 'Pausar' : 'Reproducir'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: theme.colorScheme.secondary,
+            foregroundColor: theme.colorScheme.onSecondaryFixed,
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Variante compacta (solo icono, blanco) del boton de play/pause, para
+/// mostrar sobre el fondo negro de la pantalla completa propia -- ahi
+/// un `ElevatedButton` con texto no pega visualmente junto al boton de
+/// salir, que ya es un `IconButton` blanco. Misma logica reactiva que
+/// `_PlayPauseButton`, solo cambia como se dibuja.
+class _PlayPauseIconButton extends StatelessWidget {
+  const _PlayPauseIconButton({required this.controller});
+
+  final YoutubePlayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<YoutubePlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final isPlaying = value.isPlaying;
+        return IconButton(
+          icon: Icon(
+            isPlaying ? Icons.pause : Icons.play_arrow,
+            color: Colors.white,
+          ),
+          tooltip: isPlaying ? 'Pausar' : 'Reproducir',
+          onPressed: () => isPlaying ? controller.pause() : controller.play(),
+        );
+      },
+    );
+  }
+}
+
+/// Pantalla completa propia: solo el reproductor, sin AppBar ni
+/// NavigationBar, con las barras del sistema ocultas. No crea un
+/// controller nuevo -- reutiliza el mismo `controller` que ya existia
+/// (un segundo `YoutubePlayer` apuntando al mismo controller es valido
+/// y normal; no es un reproductor "duplicado", solo otra vista de el).
+class _ManualFullScreenPlayer extends StatelessWidget {
+  const _ManualFullScreenPlayer({required this.controller, required this.onExit});
+
+  final YoutubePlayerController controller;
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) onExit();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Center(
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: YoutubePlayer(
+                    controller: controller,
+                    showVideoProgressIndicator: false,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PlayPauseIconButton(controller: controller),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.fullscreen_exit, color: Colors.white),
+                      tooltip: 'Salir de pantalla completa',
+                      onPressed: onExit,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
