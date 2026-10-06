@@ -53,7 +53,7 @@ class WelcomeSection extends ConsumerWidget {
           Text(
             AppConstants.welcomeMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: theme.textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.onSurface,
             ),

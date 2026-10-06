@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:iglesia_app/core/theme/app_theme.dart';
-
-import '../../../../core/responsive/breakpoints.dart';
+import 'package:iglesia_app/core/constants/app_constants.dart';
+import 'package:iglesia_app/core/responsive/breakpoints.dart';
 import '../../../live/domain/live_info.dart';
 
-/// Layout responsive del Live activo: video + boton de pantalla
-/// completa + detalles, lado a lado en tablet, apilados en telefono.
-/// Recibe `player` ya construido (el widget que entrega
-/// `YoutubePlayerBuilder`) y `onFullScreenPressed` (una funcion, no el
-/// controller) -- este widget no crea ni conoce el
-/// `YoutubePlayerController`, eso lo maneja `MainScreen`, que es quien
-/// necesita envolver toda la app en `YoutubePlayerBuilder` para que la
-/// pantalla completa funcione (ver comentario en main_screen.dart).
+/// Layout responsive del Live activo: video + botones (play/pause,
+/// pantalla completa) + detalles, lado a lado en tablet, apilados en
+/// telefono. Recibe `player`, `playPauseButton` (ambos ya construidos
+/// por `MainScreen`, que es quien tiene el `controller`) y
+/// `onFullScreenPressed` (una funcion, no el controller) -- este
+/// widget no crea ni conoce el `YoutubePlayerController` en ningun
+/// momento.
 ///
-/// El boton de aca abajo llama a la MISMA `toggleFullScreenMode()` que
-/// ya usa el boton interno del reproductor de YouTube -- no es un
-/// mecanismo de fullscreen distinto, asi que hereda automaticamente
-/// toda la rotacion vertical/horizontal y la restauracion de barras
-/// del sistema que ya estaban resueltas, sin logica nueva.
-
+/// `onFullScreenPressed` dispara la pantalla completa PROPIA (no el
+/// `toggleFullScreenMode()` del paquete): esa entra en fullscreen solo
+/// si el dispositivo rota fisicamente, y con el bloqueo de rotacion
+/// activado nunca llega a mostrarse. Ver el comentario en
+/// `main_screen.dart` para el detalle completo. El boton interno del
+/// reproductor (dentro de `player`) sigue usando el mecanismo del
+/// paquete tal cual, sin tocarlo.
 class LiveActiveSlot extends StatelessWidget {
   const LiveActiveSlot({
     super.key,
@@ -39,9 +39,10 @@ class LiveActiveSlot extends StatelessWidget {
     final theme = Theme.of(context);
     final controls = Row(
       children: [
-        Expanded(child: playPauseButton),
+        Expanded(flex: 2, child: playPauseButton),
         const SizedBox(width: 12),
-        Expanded(child: _FullScreenButton(onPressed: onFullScreenPressed)),
+        Expanded(
+            flex: 4, child: _FullScreenButton(onPressed: onFullScreenPressed)),
       ],
     );
 
@@ -113,13 +114,13 @@ class LiveActiveSlot extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              player,
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 child: details,
               ),
+              player,
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                 child: controls,
               ),
             ],
@@ -145,7 +146,7 @@ class _FullScreenButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.colorScheme.secondaryFixed,
           foregroundColor: theme.colorScheme.onSecondaryFixed,
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -166,36 +167,47 @@ class _LiveDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.secondary,
-                shape: BoxShape.circle,
-              ),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 5),
+          decoration: BoxDecoration(
+            color: AppColors.liveRed,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.30),
             ),
-            const SizedBox(width: 8),
-            Text(
-              'TRANSMISIÓN EN VIVO',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.secondary,
-                fontWeight: FontWeight.bold,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onPrimary,
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          (info.title.isNotEmpty ? info.title : 'Transmisión en vivo'),
-          // .toUpperCase(),
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
-            // fontFamily: 'Serif'
+              const SizedBox(width: 8),
+              Text(
+                ' EN DIRECTO',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
         ),
+        // const SizedBox(height: 8),
+        // Text(
+        //   (info.title.isNotEmpty ? info.title : AppConstants.welcomeMessage),
+        //   // .toUpperCase(),
+        //   style: theme.textTheme.titleMedium?.copyWith(
+        //     color: theme.colorScheme.onSurface,
+        //     fontWeight: FontWeight.w600,
+        //     // fontFamily: 'Serif'
+        //   ),
+        // ),
       ],
     );
   }

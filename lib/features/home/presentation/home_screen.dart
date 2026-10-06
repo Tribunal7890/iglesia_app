@@ -21,15 +21,14 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
-          liveSlot,
-
-          const SizedBox(height: 20),
+          
 
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: WelcomeSection(),
           ),
-
+          const SizedBox(height: 20),
+          liveSlot,
           const SizedBox(height: 24),
 
           const Padding(

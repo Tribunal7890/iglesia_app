@@ -40,10 +40,7 @@ class LiveStatusPlaceholder extends StatelessWidget {
 }
 
 class _StatusMessage extends StatelessWidget {
-  const _StatusMessage({
-    required this.icon,
-    required this.text,
-  });
+  const _StatusMessage({required this.icon, required this.text});
 
   final IconData icon;
   final String text;
@@ -90,4 +87,3 @@ class _StatusMessage extends StatelessWidget {
     );
   }
 }
-

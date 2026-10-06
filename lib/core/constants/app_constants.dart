@@ -12,7 +12,7 @@ class AppConstants {
   static const String churchName = 'Hospital Sobrenatural';
   static const String churchSlogan = 'Iglesia Cristiana';
   static const String churchAddress = 'Dirección de la Iglesia';
-  static const String welcomeMessage = 'Bienvenidos a TV Jesús Nazaret';
+  static const String welcomeMessage = 'Bienvenidos a TV Jesús de Nazaret';
   static const String churchPhone = 'Teléfono de la Iglesia';
   static const String churchEmail = 'Email de la Iglesia';
   static const String welcomeMessageSlogan = 'Somos una señal de radio y televisión, comprometida con llevar el verbo de Dios a todos los rincones de internet, síguenos en nuestra misión de evangelización y culto de fé, acompáñanos en nuestras oraciones en vivo, ¡amén hermanos y hermanas sean bienvenidos y bienvenidas!';

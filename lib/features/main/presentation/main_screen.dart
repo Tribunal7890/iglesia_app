@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,14 +118,15 @@ class _MainScreenWithLivePlayerState extends State<_MainScreenWithLivePlayer> {
   void _enterManualFullScreen() {
     setState(() => _manualFullScreen = true);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // Mejor esfuerzo: si el dispositivo puede rotar (sin bloqueo), pide
-    // horizontal para aprovechar mejor el espacio. Si esta bloqueado,
-    // Android simplemente lo ignora y se queda en vertical -- la
-    // pantalla completa en si no depende de que esto se cumpla.
+    // Solo se permite horizontal (sin portraitUp en la lista): asi
+    // Android esta obligado a rotar a landscape para esta pantalla,
+    // sin importar si el usuario tiene el "Giro automatico" del
+    // sistema desactivado -- pedir una orientacion especifica desde la
+    // app es un mecanismo distinto al del sensor de rotacion
+    // automatica, y Android lo respeta igual.
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
-      // DeviceOrientation.portraitUp,
     ]);
   }
 
@@ -213,7 +216,7 @@ class _PlayPauseButton extends StatelessWidget {
             }
           },
           icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
-          label: Text(isPlaying ? 'Pausar' : 'Reproducir'),
+          label: Text(isPlaying ? 'Pausar' : 'Play'),
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.colorScheme.secondary,
             foregroundColor: theme.colorScheme.onSecondaryFixed,
@@ -262,18 +265,36 @@ class _PlayPauseIconButton extends StatelessWidget {
 /// controller nuevo -- reutiliza el mismo `controller` que ya existia
 /// (un segundo `YoutubePlayer` apuntando al mismo controller es valido
 /// y normal; no es un reproductor "duplicado", solo otra vista de el).
-class _ManualFullScreenPlayer extends StatelessWidget {
+class _ManualFullScreenPlayer extends StatefulWidget {
   const _ManualFullScreenPlayer({required this.controller, required this.onExit});
 
   final YoutubePlayerController controller;
   final VoidCallback onExit;
 
   @override
+  State<_ManualFullScreenPlayer> createState() => _ManualFullScreenPlayerState();
+}
+
+class _ManualFullScreenPlayerState extends State<_ManualFullScreenPlayer> {
+  /// Girar el video visualmente (`Transform.rotate`) es costoso para un
+  /// reproductor basado en WebView -- Flutter pasa esa vista nativa a
+  /// un modo de renderizado mucho mas lento apenas se envuelve en un
+  /// Transform. Por eso NO se activa solo apenas el sistema no rota:
+  /// queda como una eleccion explicita del usuario (boton de abajo),
+  /// asi nadie paga ese costo de rendimiento sin pedirlo.
+  bool _forceRotatedView = false;
+
+  @override
   Widget build(BuildContext context) {
+    final videoPlayer = YoutubePlayer(
+      controller: widget.controller,
+      showVideoProgressIndicator: false,
+    );
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) onExit();
+        if (!didPop) widget.onExit();
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -281,13 +302,68 @@ class _ManualFullScreenPlayer extends StatelessWidget {
           child: Stack(
             children: [
               Center(
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: YoutubePlayer(
-                    controller: controller,
-                    showVideoProgressIndicator: false,
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final screenSize = MediaQuery.sizeOf(context);
+                    final isPhysicallyLandscape =
+                        screenSize.width > screenSize.height;
+
+                    final video = AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: videoPlayer,
+                    );
+
+                    if (isPhysicallyLandscape || !_forceRotatedView) {
+                      // Camino rapido (sin Transform): se usa siempre
+                      // que el dispositivo ya este en horizontal de
+                      // verdad, Y tambien por defecto cuando sigue en
+                      // vertical -- en ese caso el video se ve mas
+                      // chico (no ocupa todo el ancho), pero sin
+                      // ningun costo extra de rendimiento.
+                      return video;
+                    }
+
+                    // Solo llega aca si el usuario toco "Ver en
+                    // horizontal" a pesar de que el dispositivo sigue
+                    // fisicamente en vertical.
+                    return Transform.rotate(
+                      angle: math.pi / 2,
+                      child: SizedBox(
+                        width: screenSize.height,
+                        height: screenSize.width,
+                        child: video,
+                      ),
+                    );
+                  },
                 ),
+              ),
+              // Boton "Ver en horizontal": solo aparece cuando tiene
+              // sentido (dispositivo en vertical, sin usarlo todavia).
+              Builder(
+                builder: (context) {
+                  final screenSize = MediaQuery.sizeOf(context);
+                  final isPhysicallyLandscape =
+                      screenSize.width > screenSize.height;
+                  if (isPhysicallyLandscape || _forceRotatedView) {
+                    return const SizedBox.shrink();
+                  }
+                  return Positioned(
+                    bottom: 16,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: TextButton.icon(
+                        onPressed: () => setState(() => _forceRotatedView = true),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: const Icon(Icons.screen_rotation),
+                        label: const Text('Ver en horizontal'),
+                      ),
+                    ),
+                  );
+                },
               ),
               Positioned(
                 top: 8,
@@ -295,12 +371,12 @@ class _ManualFullScreenPlayer extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _PlayPauseIconButton(controller: controller),
+                    _PlayPauseIconButton(controller: widget.controller),
                     const SizedBox(width: 8),
                     IconButton(
                       icon: const Icon(Icons.fullscreen_exit, color: Colors.white),
                       tooltip: 'Salir de pantalla completa',
-                      onPressed: onExit,
+                      onPressed: widget.onExit,
                     ),
                   ],
                 ),
