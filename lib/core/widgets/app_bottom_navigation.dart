@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Menu inferior unico de la app. Vive solo en `MainScreen`; ninguna
-/// pantalla individual crea su propio bottom nav.
+/// Menu inferior unico de la app: Inicio | Redes | Configuración.
+/// Vive solo en `MainScreen`; ninguna pantalla individual crea su propio
+/// bottom nav. Privacidad ya no es una pestaña: se abre desde
+/// Configuración.
 ///
 /// Se usa `NavigationBar` (Material 3) en vez de `BottomNavigationBar`
 /// porque el tema del proyecto ya usa Material 3 (`useMaterial3: true`
-/// en `AppTheme`), y `NavigationBar` es el widget de Flutter pensado
-/// para ese lenguaje visual.
+/// en `AppTheme`).
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
     super.key,
@@ -19,52 +20,26 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      height: 85,
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: theme.colorScheme.outlineVariant,
-            width: 0,
-          ),
+    return NavigationBar(
+      selectedIndex: currentIndex,
+      onDestinationSelected: onDestinationSelected,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Inicio',
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.onSurface.withOpacity(0.03),
-            blurRadius: 2,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: NavigationBar(
-        backgroundColor: theme.colorScheme.surface,
-        selectedIndex: currentIndex,
-        onDestinationSelected: onDestinationSelected,
-        indicatorColor: Colors.transparent,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color:theme.colorScheme.onSurface),
-            label: 'Inicio',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.share_outlined),
-            selectedIcon: Icon(Icons.share,color:theme.colorScheme.onSurface),
-            label: 'Redes',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.lock_outline),
-            selectedIcon: Icon(Icons.lock, color:theme.colorScheme.onSurface),
-            label: 'Privacidad',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings, color:theme.colorScheme.onSurface),
-            label: 'Config.',
-          ),
-        ],
-      ),
+        NavigationDestination(
+          icon: Icon(Icons.share_outlined),
+          selectedIcon: Icon(Icons.share),
+          label: 'Redes',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.settings_outlined),
+          selectedIcon: Icon(Icons.settings),
+          label: 'Configuración',
+        ),
+      ],
     );
   }
 }

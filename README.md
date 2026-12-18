@@ -1439,63 +1439,343 @@ firebase deploy --only functions
    funcionar igual, porque ese es justamente el que define el canal
    *por defecto* para cualquier mensaje que no especifique uno propio.
 
-## Pantalla completa propia (sin depender de rotación) + play/pause
+## Radio + TV (modo predeterminado: RADIO)
 
-**Problema encontrado**: el botón "Pantalla Completa" (y el interno de
-YouTube) usan `controller.toggleFullScreenMode()`, que internamente
-depende de un `OrientationBuilder` — solo muestra la vista de pantalla
-completa cuando el dispositivo **rota físicamente**. Con el bloqueo de
-rotación activo, el estado interno cambia pero la UI nunca se
-actualiza visualmente: "no hace nada".
+La pantalla de transmisión (en Inicio) tiene un selector
+`[ RADIO ] [ TV ]`. **RADIO es el modo por defecto y arranca sola al abrir
+la app.** TV es el Live de YouTube de siempre.
 
-**Solución**: se agregó una pantalla completa **propia**, independiente
-de ese mecanismo — no depende de que el dispositivo rote.
+### Reglas que cumple el código
 
-### Cómo funciona
+- **Ahorro de datos**: en modo RADIO solo se descarga el audio. No se crea
+  el reproductor de YouTube *ni* se escucha el documento del Live en
+  Firestore (`MainScreen` ni siquiera hace `ref.watch(liveStateProvider)`
+  en ese modo). YouTube se carga únicamente al elegir TV.
+- **Radio + YouTube = imposible** (`StreamModeNotifier`):
+  - RADIO → TV: primero se apaga la radio por completo (`stop()` espera a
+    que audio_service confirme el estado *idle*, es decir, conexión
+    cerrada y notificación multimedia quitada) y se la **bloquea**
+    (`playbackAllowed = false`). Recién después cambia el modo y se carga
+    YouTube.
+  - TV → RADIO: cambia el modo → se descarta el reproductor de YouTube
+    (WebView liberado) → se espera al fin de ese frame → se desbloquea y
+    arranca la radio.
+  - El bloqueo cubre también la notificación y los botones de un
+    auricular Bluetooth: en modo TV ninguna orden de "play" puede
+    encender la radio.
+- **Segundo plano**: `just_audio` + `audio_service` (servicio en primer
+  plano + notificación multimedia con **Pausar / Reanudar / Detener**).
+  Sigue sonando al salir de la app, cambiar de app o bloquear la pantalla.
+- **En vivo**: sin barra de duración. Al reanudar tras una pausa se vuelve
+  a abrir la conexión para saltar al "ahora" del stream (no reproduce
+  audio viejo del buffer).
+- Qué muestra la pantalla: *Radio Jesús de Nazaret*, estado (**EN VIVO**
+  cuando ya suena, "Conectando...", "En pausa", "Detenida", o el error) e
+  indicador de carga mientras conecta.
 
-- `_MainScreenWithLivePlayerState` ahora tiene un booleano
-  `_manualFullScreen`. Al activarse, se muestra `_ManualFullScreenPlayer`
-  en vez de `_MainShell` — un `Scaffold` negro con solo el reproductor
-  (mismo `controller`, no se crea uno nuevo) y un botón para salir.
-  Usa `SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky)`
-  para ocultar las barras del sistema directamente, sin pasar por el
-  `OrientationBuilder` del paquete.
-- Sigue pidiendo landscape como "mejor esfuerzo"
-  (`setPreferredOrientations`) para aprovechar el espacio si el
-  dispositivo puede rotar — pero la pantalla completa en sí **no
-  depende** de que eso se cumpla.
-- El botón interno de YouTube (dentro del reproductor) sigue usando
-  `toggleFullScreenMode()` tal cual, sin tocarlo — mantiene su
-  limitación original (depende de rotación real), tal como pediste no
-  quitarlo ni cambiarlo.
-- `PopScope` intercepta el botón/gesto de back del sistema mientras
-  está en esta pantalla completa, para salir correctamente en vez de
-  cerrar la app.
+### Archivos
 
-### Play/pause (agregado de paso)
+```
+lib/features/radio/
+├── domain/radio_status.dart                   # connecting/playing/paused/stopped/error
+├── application/radio_audio_handler.dart       # just_audio + audio_service (segundo plano)
+├── application/radio_controller.dart          # play/pause/stop + stopForTv/startForRadio
+├── application/radio_providers.dart           # providers de Riverpod
+└── presentation/radio_player_view.dart        # UI de la radio
+lib/features/stream/
+├── domain/stream_mode.dart                    # enum radio | tv
+├── application/stream_mode_notifier.dart      # cambio Radio<->TV con orden garantizado
+└── presentation/stream_section.dart           # selector RADIO / TV
+```
+Modificados: `main.dart` (inicia el servicio de audio y la radio),
+`main_screen.dart`, `live_active_slot.dart`, `app_bottom_navigation.dart`,
+`app_constants.dart`, `pubspec.yaml`.
 
-- `_PlayPauseButton` (botón con texto, para la vista normal) y
-  `_PlayPauseIconButton` (solo ícono blanco, para la vista de pantalla
-  completa) — ambos escuchan el mismo `controller` reactivamente
-  (`ValueListenableBuilder<YoutubePlayerValue>`) para mostrar
-  play/pausa según corresponda. Ninguno de los dos crea ni es dueño
-  del controller.
+### URL de la radio
+
+Ver la sección siguiente: las URLs las configura el administrador en
+Firestore. `AppConstants.radioStreamUrl` quedó solo como **respaldo**.
+
+### Dependencias
+
+`just_audio` y `audio_service` (nada más). Se eligió `audio_service` y no
+`just_audio_background` porque este último no tiene botón de *Detener* en
+la notificación.
+
+### ⚠️ Configuración Android (en tu carpeta `android/` real) — obligatoria
+
+Sin esto la radio no puede arrancar. Si falta, la app **no se rompe**: la
+radio muestra "No se pudo conectar" y el error queda en el log
+(`No se pudo iniciar el servicio de audio de la radio`).
+
+**1. `android/app/src/main/AndroidManifest.xml`**
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">   <!-- agregar xmlns:tools si no está -->
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <application
+        ...lo que ya tenés...
+        android:usesCleartextTraffic="true">      <!-- el stream es http:// -->
+
+        <!-- audio_service -->
+        <service
+            android:name="com.ryanheise.audioservice.AudioService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
+```
+- `usesCleartextTraffic`: el stream es `http://` y Android bloquea HTTP por
+  defecto. Si ya lo tenías (dijiste que probaste el stream), no lo
+  repitas. Es global para la app; si preferís limitarlo a un dominio,
+  usá un `network_security_config`.
+- Los permisos `INTERNET` y `POST_NOTIFICATIONS` pueden ya estar.
+
+**2. `MainActivity`** — debe extender `AudioServiceActivity`
+(`android/app/src/main/kotlin/com/example/iglesia_app/MainActivity.kt`):
+
+```kotlin
+package com.example.iglesia_app
+
+import com.ryanheise.audioservice.AudioServiceActivity
+
+class MainActivity : AudioServiceActivity()
+```
+
+**3. Ícono de la notificación**: copiar a tu `android/app/src/main/res/` las
+carpetas `drawable-*` con `ic_stat_notify.png` (la cruz blanca; vienen en
+este zip, ya las habías copiado para las notificaciones push). La
+notificación de la radio usa `drawable/ic_stat_notify`
+(`AppConstants.radioNotificationIcon`); si el archivo no existe,
+Android no puede crearla. Alternativa temporal: poner en esa constante
+`'mipmap/ic_launcher'`.
+
+**4. Builds release**: copiar `android/app/src/main/res/raw/keep.xml`
+(viene en este zip). Evita que el optimizador de recursos borre los
+íconos de la notificación, que se resuelven por nombre en tiempo de
+ejecución.
 
 ### Cómo probar
 
-1. Con rotación bloqueada: tocar el botón nuevo de "Pantalla Completa"
-   — ahora sí debería ocupar toda la pantalla, sin AppBar ni
-   NavigationBar.
-2. Salir con el botón de salir, o con el back del sistema: debe volver
-   normal, sin quedar en un estado raro.
-3. Con rotación desbloqueada, dentro de la pantalla completa propia:
-   girar el teléfono — debería aprovechar el espacio horizontal
-   (mejor esfuerzo, no garantizado en todos los dispositivos).
-4. Botón de play/pause: debe pausar/reanudar el mismo video, y el
-   ícono debe reflejar el estado correcto en ambas vistas (normal y
-   pantalla completa).
-5. El botón interno de YouTube (dentro del reproductor) sigue
-   funcionando igual que antes — no se tocó.
+1. **Radio automática**: cerrar la app por completo y abrirla → aparece
+   "Conectando..." y luego "EN VIVO" con audio, sin tocar Play. Sin barra
+   de duración.
+2. **YouTube no se carga**: en ese estado, el consumo de datos es solo
+   audio (Ajustes → Uso de datos). Selector en RADIO.
+3. **Controles**: Pausar → silencio y "En pausa". Reproducir → vuelve al
+   "ahora" del stream. Detener → silencio, "Detenida", y desaparece la
+   notificación.
+4. **Segundo plano**: con la radio sonando, (a) ir al Home del teléfono,
+   (b) abrir otra app, (c) bloquear la pantalla → sigue sonando y la
+   notificación multimedia tiene Pausar/Detener que funcionan (también
+   desde la pantalla de bloqueo).
+5. **Radio → TV**: con la radio sonando tocar **TV** → la radio se
+   detiene, desaparece la notificación, y recién ahí carga YouTube (si hay
+   un Live activo). No debe quedar audio de radio debajo del video.
+6. **TV → Radio**: tocar **RADIO** → YouTube se descarta y la radio
+   arranca sola.
+7. **Exclusividad**: en modo TV, con un auricular Bluetooth probar el
+   botón play/pausa → no debe encender la radio.
+8. **Fullscreen de YouTube** (modo TV): ver sección siguiente.
+9. **Privacidad**: Configuración → Privacidad.
+
+> Nota: este código se revisó a mano pero **no se pudo compilar ni
+> ejecutar** donde se escribió (no hay SDK de Flutter). Correr
+> `flutter clean && flutter pub get && flutter run` y revisar el log.
+> El stream depende de listen2myradio (hosting de terceros): si el
+> servicio cae, la radio muestra "No se pudo conectar".
+
+## Radio: varias URLs desde el panel, failover y barra de reproducción
+
+### 1. URLs editables desde el administrador
+
+- **Panel → Radio** (`AdminRadioSettingsPage`, ruta `/admin/panel/radio`,
+  protegida por `AdminGuard`). Un solo campo, URLs separadas por comas, en
+  orden de prioridad:
+  `https://servidor1.com/stream, https://servidor2.com/stream`.
+  Muestra el orden de prueba, descarta las no válidas (solo `http`/`https`)
+  y guarda el texto normalizado (sin repetidas). Una URL no puede contener
+  comas.
+- Se guarda en Firestore: `settings/radio` →
+  `{ streamUrls: "url1, url2", updatedAt, updatedBy }`.
+- **Reglas** (`firestore.rules`): lectura pública (la app no inicia
+  sesión), escritura solo con `isAdmin()` y `streamUrls` tiene que ser
+  texto de hasta 2000 caracteres. **Hay que desplegarlas**:
+  ```bash
+  firebase deploy --only firestore:rules
+  ```
+  (no requiere plan Blaze). Sin esto el panel no podrá guardar.
+- **Respaldo**: si el documento no existe, no tiene URLs válidas o
+  Firestore no responde en 3 s, la radio usa
+  `AppConstants.radioStreamUrl`. Nunca queda esperando a Firestore.
+- **Cuándo se aplican los cambios**: en la *próxima conexión* de la radio
+  (al abrir la app, al reanudar tras una pausa, o tras un corte). No
+  interrumpen a quien ya está escuchando. No hace falta publicar una
+  versión nueva.
+
+### 2. Cambio automático de servidor (failover)
+
+Lo hace `RadioAudioHandler`. Una **ronda** prueba cada URL **una sola vez**:
+
+| Situación | Dónde empieza la ronda |
+|---|---|
+| Abrir la app / tocar Reproducir / reanudar | En la primera URL (la prioritaria) |
+| Corte en pleno uso (error, el servidor cierra, o 20 s sin datos) | En la siguiente a la que falló; da la vuelta y deja para el final la que acaba de fallar |
+
+- Una URL que no responde en 10 s cuenta como fallo y se pasa a la siguiente.
+- Si ninguna conecta: se detiene, muestra *"No se pudo conectar con
+  ninguno de los N servidores..."* y el botón pasa a **Reintentar**.
+- **Sin ciclos infinitos**: cada URL se prueba como máximo una vez por
+  ronda, y los cortes en pleno uso se recuperan solos como máximo **3
+  veces en 2 minutos**; si se supera, se detiene con un mensaje en vez de
+  saltar entre servidores sin fin. Una nueva orden manual reinicia el
+  conteo.
+- Entre dos intentos **no se detiene el reproductor** (si no, Android
+  cerraría el servicio en primer plano y, con la pantalla bloqueada, no
+  podría volver a iniciarlo en Android 12+): durante la ronda se informa
+  "cargando". Por eso el cambio de servidor funciona también en segundo
+  plano.
+- En pantalla: *"Conectando (servidor 2 de 3)..."* mientras prueba, y
+  *"Servidor alternativo 2 de 3"* si está sonando uno que no es el
+  principal.
+
+### 3. Barra de reproducción — y por qué NO hay retroceder en vivo
+
+Qué se agregó (`radio_player_view.dart`): Reproducir/Pausar, Detener,
+estado de conexión/reproducción, y el **tiempo que se lleva escuchando**
+(solo suma lo que realmente sonó; no cuenta pausas ni cortes).
+
+**Retroceder/adelantar y barra de progreso: solo si el audio lo permite.**
+La app lo decide en tiempo de ejecución: si el reproductor informa una
+*duración conocida* (audio grabado) aparecen la barra real y los botones
+−10 s / +10 s; si no (una transmisión en directo), **no se muestran**,
+porque no hay duración ni posición real que mostrar.
+
+Lo que se verificó sobre tu servidor:
+- Una radio en directo Shoutcast/Icecast es un flujo continuo: no tiene
+  `Content-Length`, no admite pedir rangos y el servidor no conserva lo que
+  ya emitió. **No hay seek ni "volver unos minutos".**
+- Revisé la información pública de Listen2MyRadio: ofrece Shoutcast e
+  Icecast; el plan gratuito es "solo transmisión en vivo" (AutoDJ, que
+  podría grabar o programar, figura como parte de los planes pagos — esa
+  página puede estar desactualizada).
+- **No pude consultar tu servidor** desde donde trabajo (sin acceso a
+  internet), así que comprobalo vos con estos comandos:
+  ```bash
+  # cabeceras del stream (5 s)
+  curl -s -D - -o /dev/null -m 5 -H "Icy-MetaData: 1" http://uk4freenew.listen2myradio.com:17220/stream
+  # ¿acepta pedir un rango? (206 = sí; 200 = ignora el rango)
+  curl -s -D - -o /dev/null -m 5 -r 0-1023 http://uk4freenew.listen2myradio.com:17220/stream
+  ```
+  Esperable en un stream en vivo: `Content-Type: audio/mpeg` (o `aacp`),
+  cabeceras `icy-*`, **sin** `Content-Length`, y código `200` en la
+  segunda prueba.
+
+**Alternativas viables para "volver atrás" (no implementadas):**
+1. **Grabaciones**: publicar los programas ya emitidos como archivos MP3
+   en un hosting con soporte de rangos HTTP. Con la lógica actual, si una
+   de las URLs configuradas apunta a un archivo así, la barra y los botones
+   ±10 s aparecen solos. Requiere tener esos archivos y dónde alojarlos
+   (si pensás en Firebase Storage, verificá si te exige plan Blaze).
+2. **Búfer local limitado (time-shift)**: la app guardaría los últimos N
+   minutos del stream y dejaría retroceder dentro de ellos. `just_audio`
+   permite fuentes propias (`StreamAudioSource`), pero hay que escribir la
+   captura y el buffer: más memoria o disco, más consumo de batería y de
+   datos, y más complejidad en teléfonos de pocos recursos. Solo conviene
+   si de verdad lo necesitan.
+
+### Archivos de esta mejora
+
+Nuevos: `radio/domain/radio_settings.dart`, `radio/domain/radio_state.dart`,
+`radio/data/radio_settings_repository.dart`,
+`admin/presentation/admin_radio_settings_page.dart`.
+Modificados: `radio_audio_handler.dart`, `radio_controller.dart`,
+`radio_providers.dart`, `radio_player_view.dart`, `admin_panel_page.dart`,
+`app_router.dart`, `app_routes.dart`, `firestore.rules`,
+`app_constants.dart`. No cambian: `StreamModeNotifier`, `MainScreen`,
+`main.dart`, ni la configuración de segundo plano.
+
+### Cómo probar
+
+```bash
+flutter clean && flutter pub get && flutter run
+firebase deploy --only firestore:rules
+```
+1. **Panel**: Configuración → Administración → Radio. Pegar
+   `http://127.0.0.1:9/stream, http://uk4freenew.listen2myradio.com:17220/stream`
+   (la primera es inválida a propósito) → Guardar.
+2. **Failover al abrir**: cerrar la app y abrirla → "Conectando (servidor 1
+   de 2)...", luego pasa al 2 y suena, con "Servidor alternativo 2 de 2".
+3. **Ninguna funciona**: dejar solo URLs inválidas → mensaje claro y botón
+   **Reintentar**; no debe quedar reintentando solo.
+4. **Cambios en vivo**: poner la URL buena primero → pausar y reproducir
+   (o reabrir la app): usa la nueva configuración sin reinstalar.
+5. **Corte en pleno uso**: con la radio sonando y 2 URLs buenas, cortar el
+   internet unos segundos → intenta reconectar; si se cortan más de 3 veces
+   en 2 minutos, se detiene con mensaje.
+6. **Segundo plano**: bloquear la pantalla con la radio sonando y repetir
+   el corte → se recupera sin abrir la app y la notificación se mantiene.
+7. **Seguridad**: con una cuenta que no sea admin, un `set` sobre
+   `settings/radio` debe dar `permission-denied` (Rules Playground de
+   Firebase Console).
+8. **Barra**: en vivo se ve "Escuchando hace mm:ss", sin barra ni ±10 s.
+   Para ver la barra real, poner una URL de un MP3 de prueba: aparece la
+   barra y los botones −10/+10.
+
+> Revisado a mano, **no compilado ni ejecutado** (no hay SDK de Flutter
+> donde se escribió). Quedan sin comprobar en un dispositivo: el
+> comportamiento real de ExoPlayer ante cortes (que el estado de la
+> notificación se mantenga entre intentos) y los tiempos de espera
+> elegidos (10 s de conexión, 20 s sin datos): ajustables en las
+> constantes de `RadioAudioHandler`.
+
+## Fullscreen de YouTube: vuelta al comportamiento normal
+
+Se **revirtieron** las últimas modificaciones de pantalla completa, que
+habían vuelto lento el reproductor. Se eliminó:
+
+- la pantalla completa propia (`_manualFullScreen`, `_ManualFullScreenPlayer`,
+  `immersiveSticky` y `setPreferredOrientations` a landscape manuales);
+- el giro visual con `Transform.rotate` ("Ver en horizontal") — un
+  `Transform` sobre un WebView obliga a Flutter a usar un modo de
+  renderizado mucho más lento;
+- el segundo botón "Pantalla Completa", los botones de play/pause y el
+  modo solo-audio (este último queda reemplazado por la **Radio**, que
+  ahorra muchos más datos: no baja video).
+
+Queda exactamente el esquema que ya habías confirmado como correcto:
+`YoutubePlayerBuilder` envolviendo el `Scaffold` completo, el botón de
+pantalla completa del propio reproductor, y `onExitFullScreen`. Ese
+callback corre **una sola vez, al salir** de pantalla completa (restaura
+las barras del sistema y permite rotar de nuevo); no hay listeners,
+timers ni lógica de orientación ejecutándose durante la reproducción.
+
+**Navegación**: la barra inferior es `Inicio | Redes | Configuración`.
+**Privacidad** se abre desde Configuración → Privacidad (la misma
+pantalla de siempre, ruta `/privacy`).
+
+## Ícono de la app y de las notificaciones (a partir del logo real)
 
 Se generaron 2 cosas distintas a partir del logo que compartiste
 (`HOSPITAL SOBRENATURAL`):
@@ -1598,54 +1878,6 @@ await FcmService(container, rootScaffoldMessengerKey).initialize();
 4. Confirmar que sigue funcionando igual que antes con la app en
    segundo plano y cerrada (eso lo muestra el sistema operativo, no
    cambió nada ahí).
-
-## Botón de pantalla completa propio (funciona con rotación bloqueada)
-
-Se agregó un botón "Pantalla Completa" debajo del video en el Home
-(`LiveActiveSlot`), además del botón que ya trae `youtube_player_flutter`
-dentro del reproductor. Ninguno de los dos se eliminó ni se modificó
-el otro.
-
-### Por qué no reutiliza `controller.toggleFullScreenMode()`
-
-El mecanismo interno del paquete depende de que el dispositivo **rote
-físicamente** (usa un `OrientationBuilder` que solo muestra la vista de
-pantalla completa cuando detecta un cambio real de orientación). Si el
-usuario tiene el bloqueo de rotación activado, Android nunca rota la
-pantalla, ese detector nunca dispara, y la pantalla completa no llega a
-mostrarse — aunque el estado interno diga que sí. Confirmado
-probando en un emulador con la rotación bloqueada.
-
-### Solución: pantalla completa propia
-
-`MainScreen` ahora maneja un estado `_manualFullScreen` independiente
-del `controller.value.isFullScreen` del paquete:
-- Nuestro botón (`onFullScreenPressed`) llama a `_enterManualFullScreen()`,
-  que oculta las barras del sistema (`SystemUiMode.immersiveSticky`) y
-  muestra `_ManualFullScreenPlayer` — una pantalla que solo tiene el
-  video (mismo `controller`, sin crear uno nuevo) y un botón para salir.
-  También pide orientación horizontal como mejor esfuerzo (si el
-  dispositivo puede rotar, la aprovecha; si está bloqueado, Android lo
-  ignora y listo — la pantalla completa en sí no depende de eso).
-- El botón interno de YouTube sigue usando `toggleFullScreenMode()` tal
-  cual, sin tocar — mantiene su comportamiento (y su misma limitación
-  de necesitar rotación real) exactamente como pediste.
-- Salir con el botón de cerrar o con el back del sistema (`PopScope`)
-  restaura todo igual.
-
-### Cómo probar
-
-1. Con rotación **desbloqueada**: ambos botones (el de adentro del
-   reproductor y el de abajo) deberían funcionar.
-2. Con rotación **bloqueada**: el botón interno de YouTube puede seguir
-   sin mostrar nada (limitación del paquete, sin solución sin
-   modificarlo). El botón de abajo debería funcionar igual, mostrando
-   el video a pantalla completa sin rotar el dispositivo.
-3. Salir de la pantalla completa propia (botón X o back del sistema):
-   debe restaurar AppBar, NavigationBar y las barras del sistema
-   correctamente.
-4. Confirmar que el video no se reinicia ni se crea un segundo
-   controller al entrar/salir varias veces.
 
 ## Proximos pasos posibles (no pedidos todavia)
 - Restringir el schedule de la Cloud Function a horarios especificos si

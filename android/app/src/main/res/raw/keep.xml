@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Builds release con "shrinkResources": el icono de la notificacion de la
+  radio y los iconos de los botones de audio_service se resuelven POR
+  NOMBRE en tiempo de ejecucion, asi que el optimizador no ve que se usan
+  y los borraria. Esto los conserva.
+-->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@mipmap/ic_launcher,@drawable/*" />
+    tools:keep="@drawable/ic_stat_notify,@drawable/audio_service_*" />

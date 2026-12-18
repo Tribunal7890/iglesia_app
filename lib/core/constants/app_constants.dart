@@ -9,20 +9,35 @@ class AppConstants {
   // settings/church todavia no existe en Firestore (ver
   // churchSettingsProvider). No son la fuente de verdad una vez que el
   // administrador configura la iglesia desde el panel (Etapa 4).
-  static const String churchName = 'Hospital Sobrenatural';
-  static const String churchSlogan = 'Iglesia Cristiana';
-  static const String churchAddress = 'Dirección de la Iglesia';
-  static const String welcomeMessage = 'Bienvenidos a TV Jesús de Nazaret';
-  static const String churchPhone = 'Teléfono de la Iglesia';
-  static const String churchEmail = 'Email de la Iglesia';
-  static const String welcomeMessageSlogan = 'Somos una señal de radio y televisión, comprometida con llevar el verbo de Dios a todos los rincones de internet, síguenos en nuestra misión de evangelización y culto de fé, acompáñanos en nuestras oraciones en vivo, ¡amén hermanos y hermanas sean bienvenidos y bienvenidas!';
-  static const String welcomeMessageSplash = '“Porque donde están dos o tres congregados en mi nombre, allí estoy yo en medio de ellos.”';
-  static const String subtitleMessageSplash = '— MATEO 18:20 —';
-
+  static const String churchName = 'Nombre de la Iglesia';
+  static const String welcomeMessage = 'Bienvenidos a nuestra iglesia';
 
   // --- Firestore ---
   static const String liveCollection = 'live';
   static const String liveDocId = 'current'; // documento unico con el estado actual del live
+
+  // --- Radio ---
+  // URL de RESPALDO del stream. Las URLs que realmente usa la app las
+  // configura el administrador en Firestore (`settings/radio`, desde el
+  // panel: Administracion -> Radio); esta se usa solo si ese documento no
+  // existe, no tiene URLs validas, o Firestore no responde a tiempo (ver
+  // features/radio/application/radio_providers.dart).
+  static const String radioStreamUrl =
+      'http://uk6freenew.listen2myradio.com:3791';
+  static const String radioStationName = 'Radio Jesús de Nazaret';
+
+  /// Notificacion multimedia de la radio (audio_service). Es un canal
+  /// distinto al de las notificaciones push de FCM.
+  static const String radioNotificationChannelId =
+      'com.example.iglesia_app.radio';
+  static const String radioNotificationChannelName = 'Radio';
+
+  /// Ícono (blanco, simple) de la notificacion multimedia. Es la misma
+  /// cruz que usan las notificaciones push: `android/app/src/main/res/
+  /// drawable-*/ic_stat_notify.png`. Si todavia no copiaste esos
+  /// archivos a tu proyecto Android, la notificacion no se puede
+  /// crear: copialos primero (ver README).
+  static const String radioNotificationIcon = 'drawable/ic_stat_notify';
 
   // --- Notificaciones ---
   static const String fcmTopicLive = 'live_notifications';
@@ -39,12 +54,4 @@ class AppConstants {
 
   // --- Preferencias locales ---
   static const String themeModePrefsKey = 'theme_mode';
-  static const String logoUrl = "assets/icon/icon.png";
-  static const String google = "assets/icons/google.svg";
-  static const String whatsapp = "assets/icons/whatsapp.svg";
-  static const String instagram = "assets/icons/instagram.svg";
-  static const String telegram = "assets/icons/telegram.svg";
-  static const String tiktok = "assets/icons/tiktok.svg";
-  static const String facebook = "assets/icons/facebook.svg";
-  static const String youtube = "assets/icons/youtube.svg";
 }

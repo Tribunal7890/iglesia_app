@@ -30,65 +30,17 @@ class ChurchAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final logoUrl = settings?.logoUrl ?? '';
 
     return AppBar(
-      backgroundColor: theme.colorScheme.surface,
-      foregroundColor: theme.colorScheme.onSurface,
-      elevation: 3,
-      shadowColor: theme.colorScheme.onSurface.withOpacity(0.08),
-      scrolledUnderElevation: 3,
-      surfaceTintColor: Colors.transparent,
-      centerTitle: true,
       titleSpacing: 12,
       title: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: theme.colorScheme.onPrimary,
-              boxShadow: [
-                BoxShadow(
-                  color: theme.colorScheme.onSurface.withOpacity(0.08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-              // border: Border.all(
-              //     color: theme.colorScheme.secondary.withOpacity(0.8),
-              //     width: 3),
-            ),
-            child: ClipOval(
-              child: ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
-            ),
-          ),
+          ChurchLogoAvatar(logoUrl: logoUrl, radius: 18),
           const SizedBox(width: 12),
           Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurface,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                Text(
-                  AppConstants.churchSlogan.toUpperCase(),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.secondary,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ],
+            child: Text(
+              name,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
             ),
-            // child: Text(
-            //   name,
-            //     overflow: TextOverflow.ellipsis,
-            //     style: theme.textTheme.titleMedium,
-            //   ),
           ),
         ],
       ),

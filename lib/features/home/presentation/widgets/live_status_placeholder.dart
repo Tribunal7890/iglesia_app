@@ -47,43 +47,19 @@ class _StatusMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final iconSize = responsiveValue<double>(context, phone: 40, tablet: 56);
 
-    final iconSize = responsiveValue<double>(
-      context,
-      phone: 40,
-      tablet: 56,
-    );
-
-    return Card(
-      elevation: 6,
-      shadowColor: theme.colorScheme.shadow.withOpacity(0.25),
-      margin: const EdgeInsets.all(5),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 50,
-          vertical: 50,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: iconSize, color: Theme.of(context).colorScheme.outline),
+        const SizedBox(height: 12),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: iconSize,
-              color: theme.colorScheme.outline,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

@@ -14,10 +14,12 @@ class AppRoutes {
 
   static const String splash = '/';
   static const String home = '/home';
+  static const String privacy = '/privacy';
   static const String adminLogin = '/admin';
   static const String adminPanel = '/admin/panel';
   static const String adminChurchSettings = '/admin/panel/iglesia';
   static const String adminSocialLinks = '/admin/panel/redes';
   static const String adminLiveSettings = '/admin/panel/live';
+  static const String adminRadioSettings = '/admin/panel/radio';
   static const String adminNotifications = '/admin/panel/notificaciones';
 }

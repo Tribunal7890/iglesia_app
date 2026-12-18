@@ -7,9 +7,11 @@ import '../../features/admin/presentation/admin_live_settings_page.dart';
 import '../../features/admin/presentation/admin_login_page.dart';
 import '../../features/admin/presentation/admin_notification_page.dart';
 import '../../features/admin/presentation/admin_panel_page.dart';
+import '../../features/admin/presentation/admin_radio_settings_page.dart';
 import '../../features/admin/presentation/admin_social_links_page.dart';
 import '../../features/admin/presentation/widgets/admin_guard.dart';
 import '../../features/main/presentation/main_screen.dart';
+import '../../features/privacy/presentation/privacy_policy_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import 'app_routes.dart';
 
@@ -30,6 +32,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.home,
         name: 'home',
         pageBuilder: (context, state) => _buildPage(state, const MainScreen()),
+      ),
+      // Se abre desde Configuracion -> Privacidad (ya no es una pestaña).
+      GoRoute(
+        path: AppRoutes.privacy,
+        name: 'privacy',
+        pageBuilder: (context, state) =>
+            _buildPage(state, const PrivacyPolicyScreen()),
       ),
       GoRoute(
         path: AppRoutes.adminLogin,
@@ -59,6 +68,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _buildPage(
           state,
           const AdminGuard(child: AdminSocialLinksPage()),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.adminRadioSettings,
+        name: 'adminRadioSettings',
+        pageBuilder: (context, state) => _buildPage(
+          state,
+          const AdminGuard(child: AdminRadioSettingsPage()),
         ),
       ),
       GoRoute(

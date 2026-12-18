@@ -44,6 +44,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // settings/radio: URLs del streaming de la radio (un campo de texto con
+    // las URLs separadas por comas). Lectura publica: la app las necesita
+    // sin iniciar sesion. Solo un administrador autorizado puede escribirlas,
+    // y el campo tiene que ser texto de tamano razonable.
+    match /settings/radio {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.streamUrls is string
+        && request.resource.data.streamUrls.size() <= 2000;
+    }
+
     // social/{red}: cada documento es una red conocida (facebook,
     // instagram, tiktok, youtube, whatsapp, website), con `enabled` y
     // `url`. Lectura publica (la app filtra las que no esten
